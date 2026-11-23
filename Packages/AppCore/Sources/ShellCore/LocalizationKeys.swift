@@ -87,6 +87,9 @@ public enum MenuText: String, LocalizationKey {
     case quit = "menu.quit"
     case quitHint = "menu.quit.accessibilityHint"
     case statusHint = "menu.status.accessibilityHint"
+    /// PRD-R66 hints of the two update lines (1.1.1): they are not problems, so "Bấm để khắc phục." does not fit.
+    case statusUpdateInstallHint = "menu.status.update.install.accessibilityHint"
+    case statusUpdateWhatsNewHint = "menu.status.update.whatsNew.accessibilityHint"
     case statusItemHint = "statusItem.accessibilityHint"
     case iconVietnamese = "icon.vietnamese.accessibilityLabel"
     case iconEnglish = "icon.english.accessibilityLabel"
@@ -145,6 +148,9 @@ public enum StatusText: String, LocalizationKey {
     case settingsWriteFailed = "status.settings.writeFailed"
     case knownLimitationNote = "status.knownLimitation.note"
     case knownLimitationGeneric = "status.knownLimitation.generic"
+    /// PRD-R43 update rows (PRD-R50, PRD-R52, amended 2026-11-23 for 1.1.1).
+    case updateReady = "status.update.ready"
+    case updated = "status.update.updated"
     case actionGrantPermission = "status.action.grantPermission"
     case actionSafeModeChoices = "status.action.safeModeChoices"
     case actionShowHolder = "status.action.showHolder"
@@ -155,6 +161,8 @@ public enum StatusText: String, LocalizationKey {
     case actionOverrideTextFocus = "status.action.overrideTextFocus"
     case actionReopenApp = "status.action.reopenApp"
     case actionOpenSettings = "status.action.openSettings"
+    case actionInstallUpdate = "status.action.installUpdate"
+    case actionWhatsNew = "status.action.whatsNew"
     case hintTerminal = "secureInputHint.terminal.secureKeyboardEntry"
     case hintITerm2 = "secureInputHint.iterm2.secureKeyboardEntry"
     case hintBrowser = "secureInputHint.browser.passwordField"

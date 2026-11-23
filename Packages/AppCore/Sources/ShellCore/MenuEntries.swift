@@ -62,10 +62,11 @@ public enum MenuEntry: Sendable, Hashable {
         }
     }
 
-    /// VoiceOver hint key in the `Menu` table (PRD-R66).
+    /// VoiceOver hint key in the `Menu` table (PRD-R66). The two update lines (1.1.1) are not problems and say
+    /// what their action does instead of "Bấm để khắc phục.".
     public var accessibilityHintKey: MenuText? {
         switch self {
-        case .status, .statusAction: .statusHint
+        case .status(let line), .statusAction(let line): Self.statusHintKey(for: line.action)
         case .separator: nil
         case .mode: .modeHint
         case .method: .methodHint
@@ -76,6 +77,14 @@ public enum MenuEntry: Sendable, Hashable {
         case .checkForUpdates: .checkForUpdatesHint
         case .donate: .donateHint
         case .quit: .quitHint
+        }
+    }
+
+    private static func statusHintKey(for action: StatusLine.Action) -> MenuText {
+        switch action {
+        case .installWaitingUpdate: .statusUpdateInstallHint
+        case .showWhatsNew: .statusUpdateWhatsNewHint
+        default: .statusHint
         }
     }
 

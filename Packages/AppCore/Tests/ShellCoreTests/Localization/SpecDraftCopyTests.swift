@@ -94,6 +94,15 @@ import Testing
             table: .status, key: "status.nonLatinSource", arguments: ["{{SourceName}}", app],
             vi: "Đang dùng bàn phím {{SourceName}}. {{AppName}} tạm dừng."),
         Draft(table: .status, key: "status.action.learnMore", vi: "Tìm hiểu thêm"),
+        // PRD-R43 update rows, PRD-R50 and PRD-R52 (amended 2026-11-23 for 1.1.1); the action label of route E.
+        Draft(
+            table: .status, key: "status.update.ready", arguments: ["{{Version}}", app],
+            vi: "Bản {{Version}} đã tải xong, sẽ được cài khi bạn thoát {{AppName}} hoặc khởi động lại máy."),
+        Draft(table: .status, key: "status.action.installUpdate", vi: "Cài ngay và mở lại"),
+        Draft(
+            table: .status, key: "status.update.updated", arguments: [app, "{{Version}}"],
+            vi: "{{AppName}} đã được cập nhật lên bản {{Version}}."),
+        Draft(table: .status, key: "status.action.whatsNew", vi: "Xem có gì mới"),
         Draft(table: .updates, key: "updates.failed.title", vi: "Không tải được bản cập nhật."),
         Draft(
             table: .updates, key: "updates.failed.body", arguments: ["{{Version}}"],

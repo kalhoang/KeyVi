@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// PRD-R11 menu order, PRD-R57 single donation entry, HotkeyDisplay.
+// PRD-R11 menu order, PRD-R57 single donation entry, PRD-R66 hints of the update lines (1.1.1), HotkeyDisplay.
 
 import AppModel
 import Foundation
@@ -74,6 +74,43 @@ import Testing
         #expect(MenuEntry.settings.commandKeyEquivalent == ",")
         #expect(MenuEntry.quit.commandKeyEquivalent == "q")
         #expect(MenuEntry.macros.commandKeyEquivalent == nil)
+    }
+
+    @Test func updateLinesHaveTheirOwnHints() throws {
+        // PRD-R66: "Bấm để khắc phục." does not fit a line that is not a problem (design section 8).
+        let site = URL(string: "https://example.invalid/")!
+        let updates: [(UpdateStatus, MenuText)] = [
+            (.readyToInstall(version: "1.1.2"), .statusUpdateInstallHint),
+            (.updated(version: "1.1.1", whatsNew: site), .statusUpdateWhatsNewHint),
+        ]
+        for (update, hint) in updates {
+            let line = try #require(
+                StatusLine.forState(
+                    .ready(.english), holderHintKey: nil, appName: "Example", frontmostApp: nil,
+                    tapRecentlyReenabled: false, update: update))
+            let entries = model(status: line).entries
+            #expect(Array(entries.prefix(2)) == [.status(line), .statusAction(line)])
+            #expect(MenuEntry.status(line).accessibilityHintKey == hint)
+            #expect(MenuEntry.statusAction(line).accessibilityHintKey == hint)
+        }
+        #expect(MenuText.statusUpdateInstallHint.rawValue == "menu.status.update.install.accessibilityHint")
+        #expect(MenuText.statusUpdateWhatsNewHint.rawValue == "menu.status.update.whatsNew.accessibilityHint")
+        let permission = try #require(
+            StatusLine.forState(
+                .noPermission, holderHintKey: nil, appName: "Example", frontmostApp: nil, tapRecentlyReenabled: false))
+        #expect(MenuEntry.status(permission).accessibilityHintKey == .statusHint)
+        #expect(MenuEntry.statusAction(permission).accessibilityHintKey == .statusHint)
+    }
+
+    @Test func updateHintsAreVerbatim() throws {
+        // Design section 8 with the route E install hint (settled 23/11/2026, question 3).
+        let bundle = try TemporaryAppBundle(catalogs: [.menu])
+        let vi = Localizer(language: .vietnamese, appBundle: bundle.bundle)
+        let en = Localizer(language: .english, appBundle: bundle.bundle)
+        #expect(vi.string(MenuText.statusUpdateInstallHint) == "Cài bản mới ngay rồi mở lại ứng dụng.")
+        #expect(en.string(MenuText.statusUpdateInstallHint) == "Installs the new version now and reopens the app.")
+        #expect(vi.string(MenuText.statusUpdateWhatsNewHint) == "Mở nhật ký thay đổi của bản này trong trình duyệt.")
+        #expect(en.string(MenuText.statusUpdateWhatsNewHint) == "Opens the changelog of this version in your browser.")
     }
 
     @Test func perAppRulesInSubmenuOrder() {

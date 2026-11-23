@@ -213,6 +213,7 @@ extension AppEnvironment: StatusMenuActions {
         case .reopenApp: relaunchSelf()
         case .safeModeChoices: presentSafeMode()
         case .openSettings: openSettings()
+        case .installWaitingUpdate, .showWhatsNew: break  // Task 6 of the 1.1.1 update UX plan wires these
         case .none: break
         }
     }

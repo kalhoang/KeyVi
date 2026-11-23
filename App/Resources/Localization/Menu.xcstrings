@@ -1297,6 +1297,42 @@
         }
       }
     },
+    "menu.status.update.install.accessibilityHint" : {
+      "comment" : "VoiceOver hint of the waiting-update status line and its action (PRD-R66, PRD-R50, 1.1.1, route E). Under the fallback, route A: 'Mở cửa sổ cập nhật để cài bản mới ngay và mở lại ứng dụng.'",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installs the new version now and reopens the app."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cài bản mới ngay rồi mở lại ứng dụng."
+          }
+        }
+      }
+    },
+    "menu.status.update.whatsNew.accessibilityHint" : {
+      "comment" : "VoiceOver hint of the updated status line and its action (PRD-R66, PRD-R52, 1.1.1).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the changelog of this version in your browser."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở nhật ký thay đổi của bản này trong trình duyệt."
+          }
+        }
+      }
+    },
     "statusItem.accessibilityHint" : {
       "comment" : "VoiceOver hint of the menu bar icon. %@ is the app name.",
       "extractionState" : "manual",

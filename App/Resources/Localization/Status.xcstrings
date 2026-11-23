@@ -73,6 +73,24 @@
         }
       }
     },
+    "status.action.installUpdate" : {
+      "comment" : "PRD-R43 verbatim, PRD-R50 (1.1.1): action of the waiting-update line; installs the update at once and reopens the app, no window (route E, no ellipsis). Under the fallback, route A, the click opens the update window first and the label ends with an ellipsis (docs/decisions/0011-pa-decisions-2026-11-23.md item 5).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install now and reopen"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cài ngay và mở lại"
+          }
+        }
+      }
+    },
     "status.action.learnMore" : {
       "comment" : "PRD-R43 action.",
       "extractionState" : "manual",
@@ -231,6 +249,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hiện %@"
+          }
+        }
+      }
+    },
+    "status.action.whatsNew" : {
+      "comment" : "PRD-R43 verbatim, PRD-R52 (1.1.1): action of the updated line; opens that version's section of the website changelog in the browser (no ellipsis: no window follows).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See what's new"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xem có gì mới"
           }
         }
       }
@@ -591,6 +627,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bộ gõ vừa bị macOS tạm ngắt và đã chạy lại."
+          }
+        }
+      }
+    },
+    "status.update.ready" : {
+      "comment" : "PRD-R43 verbatim, PRD-R50 (amended 2026-11-23, 1.1.1): a downloaded update waits to install; shown when no other status line applies. %1$@ version, %2$@ app name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %1$@ is downloaded and installs when you quit %2$@ or restart the Mac."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bản %1$@ đã tải xong, sẽ được cài khi bạn thoát %2$@ hoặc khởi động lại máy."
+          }
+        }
+      }
+    },
+    "status.update.updated" : {
+      "comment" : "PRD-R43 verbatim, PRD-R52 (amended 2026-11-23, 1.1.1): for 24 hours after an update, when no other status line applies. %1$@ app name, %2$@ version.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ was updated to version %2$@."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ đã được cập nhật lên bản %2$@."
           }
         }
       }
