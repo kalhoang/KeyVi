@@ -134,6 +134,34 @@ import Testing
         #expect(l.vi.string(SettingsText.noticeCorrupt).contains(l.vi.string(SettingsText.noticeUseDefaults)))
     }
 
+    @Test func d19SaysEverySixHours_PLTR1105() throws {
+        // D19 and PLT-R1105, amended 2026-11-23 (1.1.1): the scheduled check runs every 6 hours (design section 8).
+        let l = try Localizers()
+        #expect(
+            l.vi.string(SupportText.autoCheckExplanation)
+                == "Kiểm tra mỗi 6 giờ một lần. Chỉ tải danh sách bản cập nhật, không gửi thông tin gì về bạn.")
+        #expect(
+            l.en.string(SupportText.autoCheckExplanation)
+                == "Checks every 6 hours. Only the list of updates is downloaded; nothing about you is sent.")
+        #expect(l.vi.accessibilityHint(SupportControl.autoCheck) == "Bật hoặc tắt việc kiểm tra cập nhật mỗi 6 giờ.")
+        #expect(l.en.accessibilityHint(SupportControl.autoCheck) == "Turns the update check every 6 hours on or off.")
+    }
+
+    @Test func noCatalogSaysTheCheckIsDaily() throws {
+        // From 1.1.1 no copy may describe the update check as daily (D19, PLT-R1105 amended 2026-11-23).
+        for table in StringTable.allCases {
+            let catalog = try Catalog(table: table)
+            for (key, entry) in catalog.entries {
+                for value in entry.values.values {
+                    let lowered = value.lowercased()
+                    for phrase in ["mỗi ngày", "once a day", "daily update"] {
+                        #expect(!lowered.contains(phrase), "\(table.rawValue): \(key) says the check is daily")
+                    }
+                }
+            }
+        }
+    }
+
     // MARK: App sources (App/Sources/Settings)
 
     static let settingsSources = "App/Sources/Settings"

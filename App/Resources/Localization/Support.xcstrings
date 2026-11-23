@@ -26,13 +26,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Checks once a day. Only the list of updates is downloaded; nothing about you is sent."
+            "value" : "Checks every 6 hours. Only the list of updates is downloaded; nothing about you is sent."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kiểm tra mỗi ngày một lần. Chỉ tải danh sách bản cập nhật, không gửi thông tin gì về bạn."
+            "value" : "Kiểm tra mỗi 6 giờ một lần. Chỉ tải danh sách bản cập nhật, không gửi thông tin gì về bạn."
           }
         }
       }
@@ -224,13 +224,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Turns the daily update check on or off."
+            "value" : "Turns the update check every 6 hours on or off."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bật hoặc tắt việc kiểm tra cập nhật mỗi ngày."
+            "value" : "Bật hoặc tắt việc kiểm tra cập nhật mỗi 6 giờ."
           }
         }
       }
