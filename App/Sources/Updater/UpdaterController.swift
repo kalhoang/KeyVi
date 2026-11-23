@@ -294,15 +294,24 @@ extension UpdaterController: SPUUpdaterDelegate {
         log(.checkStarted(manual: updateCheck == .updates), level: .info)
     }
 
+    /// Also sent when Sparkle resumes a staged update (SPUBasicUpdateDriver.m:87-98), so it leaves the waiting update
+    /// alone; `didFinishLoading` below is the signal that the staged installer is gone.
     func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
         log(.updateFound(build: item.versionString), level: .notice)
+    }
+
+    /// PRD-R50 (1.1.1): a check read the appcast, which Sparkle does only when no staged installer answers its probe
+    /// (SPUUpdater.m:904-906): nothing installs at quit any more, so the waiting line ends (design 7.1). An automatic
+    /// session hands its own download back after this call.
+    func updater(_ updater: SPUUpdater, didFinishLoading appcast: SUAppcast) {
+        waiting = waiting.applying(.appcastFetched)
     }
 
     func updater(_ updater: SPUUpdater, didAbortWithError error: any Error) {
         directInstall.sessionEnded()
         let code = (error as NSError).code
         guard UpdateFailureFilter.isFailure(code: code) else { return }
-        waiting = waiting.applying(.sessionFailed)  // for example 1004: the staged installer is gone
+        waiting = waiting.applying(.sessionFailed)  // for example 1004: the installer gave no update to resume
         log(.failed(code: code), level: .error)
     }
 

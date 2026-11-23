@@ -226,6 +226,7 @@ import Testing
         "updater:userDidMakeChoice:forUpdate:state:", "updater:didFinishUpdateCycleForUpdateCheck:error:",
         "allowedSystemProfileKeysForUpdater:", "feedParametersForUpdater:sendingSystemProfile:",
         "updater:willInstallUpdate:", "updater:shouldDownloadReleaseNotesForUpdate:",
+        "updater:didFinishLoadingAppcast:",
     ]
 
     @Test("Every delegate selector Sparkle sends is implemented", arguments: delegateSelectors)
@@ -400,14 +401,50 @@ extension UpdaterDelegateTests {
         #expect(harness.controller.waitingUpdateVersion == nil)
     }
 
-    @Test("A failed session ends the line; a session without an update keeps it")
+    @Test("A failed session ends the line; the no-update code is a normal ending and alone ends nothing")
     func aFailedSessionEndsTheLine() throws {
         let harness = try waitingHarness()
         let updater = UpdaterFixtures.unstartedUpdater()
         harness.delegate.updater?(updater, didAbortWithError: NSError(domain: "SUSparkleErrorDomain", code: 1001))
-        #expect(harness.controller.waitingUpdateVersion == "1.1.2")
+        #expect(harness.controller.waitingUpdateVersion == "1.1.2", "the appcast fetch before it decides (below)")
         harness.delegate.updater?(updater, didAbortWithError: NSError(domain: "SUSparkleErrorDomain", code: 1004))
-        #expect(harness.controller.waitingUpdateVersion == nil, "the installer is gone (1004)")
+        #expect(harness.controller.waitingUpdateVersion == nil, "the installer gave no update to resume (1004)")
+    }
+
+    @Test("The installer gone: the line's click fetches the appcast, the line ends, Sparkle's window offers the update")
+    func aCheckThatFetchesTheAppcastEndsTheLine() throws {
+        let harness = try waitingHarness()
+        let request = try #require(harness.directInstall)
+        let updater = UpdaterFixtures.unstartedUpdater()
+        harness.controller.installWaitingUpdate()
+        // Sparkle fetches the appcast only when no staged installer answers its probe (SPUUpdater.m:904-906).
+        harness.delegate.updater?(updater, didFinishLoading: try UpdaterFixtures.appcast())
+        #expect(harness.controller.waitingUpdateVersion == nil, "nothing installs at quit any more")
+        #expect(request.reply(stage: .notDownloaded, userInitiated: true, informationOnly: false) == nil)
+        let item = try UpdaterFixtures.appcastItem(version: "1.1.2")
+        let notDownloaded = try UpdaterFixtures.userUpdateState(stage: .notDownloaded, userInitiated: true)
+        harness.delegate.updater?(updater, userDidMake: .dismiss, forUpdate: item, state: notDownloaded)
+        harness.delegate.updater?(updater, didFinishUpdateCycleFor: .updates, error: nil)
+        #expect(harness.controller.waitingUpdateVersion == nil, "Remind Me Later stages nothing")
+    }
+
+    @Test("The installer gone and nothing newer: the appcast fetch ends the line before the no-update result")
+    func aCheckThatFindsNothingEndsTheLine() throws {
+        let harness = try waitingHarness()
+        let updater = UpdaterFixtures.unstartedUpdater()
+        harness.controller.checkForUpdates()
+        harness.delegate.updater?(updater, didFinishLoading: try UpdaterFixtures.appcast())
+        harness.delegate.updater?(updater, didAbortWithError: NSError(domain: "SUSparkleErrorDomain", code: 1001))
+        #expect(harness.controller.waitingUpdateVersion == nil)
+    }
+
+    @Test("A resume keeps the line: Sparkle also reports the staged item as a found update when it resumes it")
+    func aResumedPromptKeepsTheLine() throws {
+        let harness = try waitingHarness()
+        // SPUBasicUpdateDriver.m:87-98 sends `updater:didFindValidUpdate:` for a resume too (`resuming:YES`).
+        harness.delegate.updater?(
+            UpdaterFixtures.unstartedUpdater(), didFindValidUpdate: try UpdaterFixtures.appcastItem(version: "1.1.2"))
+        #expect(harness.controller.waitingUpdateVersion == "1.1.2")
     }
 
     @Test("Route E: the line arms the request only when a check really starts; the session end disarms it")

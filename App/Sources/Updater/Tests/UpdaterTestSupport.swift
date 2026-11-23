@@ -88,6 +88,14 @@ enum UpdaterFixtures {
         return item
     }
 
+    /// A real `SUAppcast`, only to pass to `updater(_:didFinishLoading:)`, which ignores its content. Sparkle
+    /// marks `init` unavailable and offers no public initializer (SUAppcast.h); NSObject's `init`, reached through the
+    /// metatype, gives an appcast without items.
+    static func appcast() throws -> SUAppcast {
+        let type: NSObject.Type = SUAppcast.self
+        return try #require(type.init() as? SUAppcast)
+    }
+
     /// Decodes a real instance of Sparkle's `target` class from a stand-in archive that names that class.
     private static func decoded<Target: NSObject & NSSecureCoding>(
         _ target: Target.Type, from standIn: some NSObject & NSSecureCoding

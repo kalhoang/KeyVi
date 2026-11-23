@@ -7,13 +7,15 @@
 import Testing
 
 @Suite struct WaitingUpdateTests {
-    @Test("A hand-back or Install on Quit starts the line; the install, Skip or a failed session ends it")
+    @Test("A hand-back or Install on Quit starts the line; the install, Skip, a failed session or a fetch ends it")
     func transitions() {
         let waiting = WaitingUpdate().applying(.handedBackForQuit(version: "1.1.2"))
         #expect(waiting.version == "1.1.2")
-        for end: WaitingUpdate.Event in [.installStarting, .userSkipped, .sessionFailed] {
+        for end: WaitingUpdate.Event in [.installStarting, .userSkipped, .sessionFailed, .appcastFetched] {
             #expect(waiting.applying(end).version == nil, "\(end)")
         }
+        let automatic = WaitingUpdate().applying(.appcastFetched).applying(.handedBackForQuit(version: "1.1.3"))
+        #expect(automatic.version == "1.1.3", "an automatic session fetches the appcast before it hands back")
         #expect(WaitingUpdate().applying(.userChoseInstallOnQuit(version: "1.1.2")).version == "1.1.2")
         #expect(waiting.applying(.handedBackForQuit(version: "1.1.3")).version == "1.1.3", "the newest staged one")
         #expect(WaitingUpdate().applying(.installStarting).version == nil)
