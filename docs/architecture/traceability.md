@@ -240,7 +240,7 @@ PLT-R201, PLT-R203, PLT-R204, PLT-R301, PLT-R303, PLT-R304, PLT-R305, PLT-R306, 
 | PLT-R1102 | EdDSA mandatory, HTTPS, verify before extraction | `App/Info.plist`, `Config/Sparkle.xcconfig`; unit evidence: UpdaterTests `BuiltBundleTests` (run by `ci.yml` macos-app) | U, R, V | W2-D; release track | **Pa** |
 | PLT-R1103 | EdDSA key custody on Pa's Mac | `scripts/publish-release` | M | release track; Pa | **Pa** |
 | PLT-R1104 | Semver short version, integer build | `project.yml`, release scripts | L, R | release track |  |
-| PLT-R1105 | 6-hour check (daily before 1.1.1, amended 2026-11-23), background download, install on quit, idle relaunch, install from the menu line through the update window | `UpdaterController`, `RelaunchGate`; unit evidence: UpdaterTests `RelaunchGateTests`, `UpdatePolicyTests` (run by `ci.yml` macos-app) | U, M | W2-D; Pa | **Pa** |
+| PLT-R1105 | 6-hour check (daily before 1.1.1, amended 2026-11-23), background download, install on quit, idle relaunch, install from the menu line of a waiting update | `UpdaterController`, `RelaunchGate`; unit evidence: UpdaterTests `RelaunchGateTests`, `UpdatePolicyTests` (run by `ci.yml` macos-app) | U, M | W2-D; Pa | **Pa** |
 | PLT-R1106 | Phased rollout, critical flag only for security | appcast scripts | R | release track |  |
 | PLT-R1107 | Rollback procedure | runbooks | M (drill) | docs/release tracks; Pa | **Pa** |
 | PLT-R1108 | Update tests before publication | self-hosted runner (13.5) | I, M | W2-E2; Pa | **Pa** |
