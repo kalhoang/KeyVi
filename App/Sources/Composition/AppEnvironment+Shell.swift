@@ -128,7 +128,18 @@ extension AppEnvironment {
             state, holderHintKey: holderHint, appName: brand.displayName, frontmostApp: frontmostStatus(),
             tapRecentlyReenabled: recentlyReenabled,
             onboardingCompleted: settings.user.onboarding.completedVersion != nil, safeMode: safeMode,
-            storeNotices: settings.notices)
+            storeNotices: settings.notices, update: updateStatus())
+    }
+
+    /// PRD-R50, PRD-R52 (amended 2026-11-23, 1.1.1): the waiting update or, for 24 hours after an update, the
+    /// version now running. `updaterIdle` is the value that enables "Kiểm tra cập nhật..." (design 7.1). PRD-R13:
+    /// two properties and a defaults read; a write only when the clock is before the line's start
+    /// (`UpdatedNotice.isShowing` ends the line then).
+    private func updateStatus() -> UpdateStatus? {
+        UpdateStatus.current(
+            waitingVersion: updater?.waitingUpdateVersion, updaterIdle: updater?.canCheckForUpdates ?? false,
+            updatedLineShowing: UpdatedNotice(store: keyValues).isShowing(now: Date()), runningVersion: brand.version,
+            siteURL: brand.siteURL, language: language.localizer.language)
     }
 
     private func displayedMode() -> TypingMode {
@@ -213,9 +224,17 @@ extension AppEnvironment: StatusMenuActions {
         case .reopenApp: relaunchSelf()
         case .safeModeChoices: presentSafeMode()
         case .openSettings: openSettings()
-        case .installWaitingUpdate, .showWhatsNew: break  // Task 6 of the 1.1.1 update UX plan wires these
+        case .installWaitingUpdate: updater?.installWaitingUpdate()  // PRD-R50: route E installs at once
+        case .showWhatsNew(let url): showWhatsNew(url)
         case .none: break
         }
+    }
+
+    /// PRD-R52 (1.1.1): the version's changelog section in the browser; opening it ends the "updated" line (design
+    /// section 5 item 9).
+    private func showWhatsNew(_ url: URL) {
+        NSWorkspace.shared.open(url)
+        UpdatedNotice(store: keyValues).end()
     }
 
     /// PLT-R540: one click adds `requireTextFocus: never` to this app's one user override (a compatibility mode

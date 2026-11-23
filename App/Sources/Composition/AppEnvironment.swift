@@ -61,6 +61,9 @@ final class AppEnvironment {
     #endif
     /// QA-R42: the first launch after an update checks the host once it left `starting`.
     var selfCheckPending = false
+    /// PRD-R52 (amended 2026-11-23, 1.1.1): this launch follows an update (not a downgrade, not a fresh install), so
+    /// a passed self-check starts the 24-hour "updated" line (`UpdatedNotice`).
+    var updateLaunch = false
     /// PRD-R43: the "tap re-enabled" line stays in the status menu for a while after an instability notice.
     var tapReenabledUntil: Date?
     var lastMenuRefresh: Date?
@@ -141,7 +144,9 @@ final class AppEnvironment {
             diagnostics.health.record(HealthEvent(kind: .safeModeEntered, at: Date()))
             DispatchQueue.main.async { [weak self] in self?.presentSafeMode() }
         }
-        selfCheckPending = UpdateSelfCheck(store: keyValues).noteLaunch(version: bundleVersion) == .versionChanged
+        let kind = UpdateSelfCheck(store: keyValues).noteLaunch(version: bundleVersion)
+        updateLaunch = UpdatedNotice(store: keyValues).noteLaunch(kind, build: Int(brand.build) ?? 0)
+        selfCheckPending = kind == .versionChanged
         evaluateSelfCheck()
     }
 
