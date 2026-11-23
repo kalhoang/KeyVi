@@ -69,7 +69,7 @@ All must be true on the commit you will tag. Record the evidence (links) in the 
      changes the update check sentence and the `updated` date of the privacy page (`site/content/vi/pages.mjs`,
      `site/content/en/pages.mjs`) to the wording of Task 11 of the
      [1.1.1 update plan](../superpowers/plans/2026-11-23-update-ux-1.1.1.md), which names both intervals; the stable
-     1.1.1 keeps that sentence and only updates the date. `PrivacyPageCheckIntervalTests` in
+     1.1.1 leaves the page as it is. `PrivacyPageCheckIntervalTests` in
      `scripts/tests/test_docs_and_workflows.py` fails while a 1.1.1 or later heading is in `CHANGELOG.md` and the
      page lacks the 6-hour wording.
 2. Write the release notes in both languages: the English section in `CHANGELOG.md` and the Vietnamese section, same heading, in `CHANGELOG.vi.md`. The update window shows at most five visible lines per language, led by user-visible fixes listed by app name (PRD-R51); `scripts/publish-release` adds the link to the changelog page and refuses more than five lines. A section of five lines or fewer is published as it stands; for a longer one, keep the full grouped list in the changelog and write two short files that sum it up, passed with `--notes-en FILE` and `--notes-vi FILE` (the rule the header of `CHANGELOG.md` states). Do not write a donation line into the notes: the release-notes page is shown in the in-app update window, and the website changelog page already ends with the single plain donation line (PRD-R57).

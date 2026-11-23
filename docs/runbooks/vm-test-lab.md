@@ -470,7 +470,8 @@ throwaway clone `<vm>-upgrade` (4096 MB, 4 CPUs by default; deleted at the end),
    with the matching version's store; at the end it saves the `tccd` log in UTC (`log show --timezone UTC`, under a
    `#timezone=UTC` line: compact timestamps carry no zone);
 8. channel switch: with the probe item in the feed, beta (the probe is offered; the offer is dismissed by closing
-   Sparkle's window, since Sparkle 2.10 has no Remind Me Later button and Skip This Version would store a skipped
+   Sparkle's window, since Sparkle 2.10.1 hides its Remind Me Later button while automatic checks (D19) are off, as
+   they are in this test, and Skip This Version would store a skipped
    version), stable (Sparkle says it is up to date, in its own localized text: no beta build and nothing older),
    beta again; each row of `channel.tsv` carries when its step ran, so the `update.updateFound` events of the app's
    log are counted per step;
