@@ -518,7 +518,7 @@ PRD-R76 Success is measured only from data that exists without instrumenting use
 | Metric | Source | Target for 1.0 + 3 months |
 |---|---|---|
 | Downloads | GitHub release asset counts; Homebrew public install analytics | Trend up month over month |
-| Active installs (approx.) | Daily count of appcast requests in server logs, aggregated, IP addresses not retained, disclosed on `/rieng-tu`. *(Amendment of 2026-11-23 (1.1.1), `docs/decisions/0011-pa-decisions-2026-11-23.md` item 4:)* from 1.1.1 a copy checks up to four times a day instead of once, and the log keeps no address and no user agent, so requests cannot be told apart by version; the series is a trend with a step at the adoption of 1.1.1, not a count of Macs, and the server does not start logging the app version from the request headers to divide it (privacy first) | Trend; no per-user identifiers |
+| Active installs (approx.) | Daily count of appcast requests in server logs, aggregated, IP addresses not retained, disclosed on `/rieng-tu`. *(Amendment of 2026-11-23 (1.1.1), `docs/decisions/0011-pa-decisions-2026-11-23.md` item 4:)* from 1.1.1 a copy checks up to four times a day instead of once, and the log keeps no address and nothing from the request headers, so requests cannot be told apart by version; the series is a trend with a step at the adoption of 1.1.1, not a count of Macs, and the server does not start logging the app version from the request headers to divide it (privacy first) | Trend; no per-user identifiers |
 | Reopen rate | GitHub issues (QA-R) | Under 10% (XKey: 32%) |
 | App-specific share of bugs | Issue labels | Falling release over release |
 | Time to fix P0/P1 | Issue timestamps | P0 within 72 h, P1 within the next release |

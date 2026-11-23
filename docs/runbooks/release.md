@@ -55,10 +55,23 @@ All must be true on the commit you will tag. Record the evidence (links) in the 
 - [ ] `THIRD_PARTY_NOTICES.md` complete (CLR-R6, CLR-R7).
 - [ ] `CHANGELOG.md` section written in user-visible language with app names, plus Vietnamese and English release notes.
 - [ ] No open P0 issue. No unresolved `update-regression` issue.
+- [ ] 1.1.1 only (remove this item after the stable 1.1.1 is published): the release gates of Task 11 of the
+  [1.1.1 update plan](../superpowers/plans/2026-11-23-update-ux-1.1.1.md) are done and recorded. Before
+  `1.1.1-beta.1`: the real-session check in the VM lab of the waiting line's direct install, and the product owner's
+  answer to design question 6 ([ADR 0011](../decisions/0011-pa-decisions-2026-11-23.md) items 4 and 5; if the check
+  fails, the fallback of that task ships first). Before the stable 1.1.1: the beta pair on Pa's Mac, the upgrade test
+  from the stable 1.1.0 and the manual checks 1 to 4, a beta downloaded before a switch back to Stable included.
 
 ## 3. Prepare the release commit
 
 1. Move the `Unreleased` entries of `CHANGELOG.md` under `## [X.Y.Z] - YYYY-MM-DD`; leave an empty `Unreleased` section. The date is the day you publish: `scripts/publish-release` writes it into `site/data/releases.json`, so the download page and the changelog page show the same date, and refuses a heading more than one day from today in UTC or in any other form, such as an undated heading or text after the date (QA-R37).
+   - 1.1.1 only (remove this note after the stable 1.1.1 is published): the release commit of `1.1.1-beta.1` also
+     changes the update check sentence and the `updated` date of the privacy page (`site/content/vi/pages.mjs`,
+     `site/content/en/pages.mjs`) to the wording of Task 11 of the
+     [1.1.1 update plan](../superpowers/plans/2026-11-23-update-ux-1.1.1.md), which names both intervals; the stable
+     1.1.1 keeps that sentence and only updates the date. `PrivacyPageCheckIntervalTests` in
+     `scripts/tests/test_docs_and_workflows.py` fails while a 1.1.1 or later heading is in `CHANGELOG.md` and the
+     page lacks the 6-hour wording.
 2. Write the release notes in both languages: the English section in `CHANGELOG.md` and the Vietnamese section, same heading, in `CHANGELOG.vi.md`. The update window shows at most five visible lines per language, led by user-visible fixes listed by app name (PRD-R51); `scripts/publish-release` adds the link to the changelog page and refuses more than five lines. A section of five lines or fewer is published as it stands; for a longer one, keep the full grouped list in the changelog and write two short files that sum it up, passed with `--notes-en FILE` and `--notes-vi FILE` (the rule the header of `CHANGELOG.md` states). Do not write a donation line into the notes: the release-notes page is shown in the in-app update window, and the website changelog page already ends with the single plain donation line (PRD-R57).
 3. Nothing to commit for the version itself: the tag (`vX.Y.Z`) is the version, and `release.yml` passes it and its build number to `scripts/build-release.sh <version> <build>`, which sets `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`.
 4. Merge into `main` with a merge commit (`--no-ff`), never a squash or a rebase, so the branch keeps its commits (CLR-R12); branch protection refuses force pushes and deletions on `main` and `prod`; required status checks apply once `ci.yml` runs again; signed commits are recommended until commit signing is set up (QA-R25, amended 2026-11-18). Patch releases of an older minor come from a `release/x.y` branch.
