@@ -133,7 +133,7 @@ PRD-R6 A setting the user never touched MUST follow future default changes; a se
 | D16 | Bấm biểu tượng để chuyển Việt/Anh / Click menu bar icon to toggle | **Off** | macOS convention is click to open menu; offered because users asked |
 | D17 | Khởi động cùng hệ thống / Open at login | **On** (shown pre-checked in onboarding) | An IME that does not start is a broken IME |
 | D18 | Ngôn ngữ giao diện / Interface language | **Vietnamese** | Target users are Vietnamese, many run macOS in English; English selectable |
-| D19 | Tự động kiểm tra cập nhật / Check for updates automatically | **On**, daily | Fixes for app compatibility must reach users |
+| D19 | Tự động kiểm tra cập nhật / Check for updates automatically | **On**, every 6 hours on every channel (daily before 1.1.1; PRD-R50, amended 2026-11-23) | Fixes for app compatibility must reach users |
 | D20 | Tự động cài cập nhật / Install updates automatically | **On**, installs on next quit or restart, never mid-typing | Users should not run stale builds; install timing never interrupts |
 | D21 | Kênh cập nhật / Update channel | **Stable** | Beta is opt-in |
 | D22 | Tạm dừng khi dùng bộ gõ khác (Nhật, Trung, Hàn...) / Pause while a non-Latin input source is active | **Always on, not a setting** | Typing `kore` in a Japanese IME must not become `kỏe` |
@@ -171,7 +171,7 @@ PRD-R10 Icon states, each with a VoiceOver label. The glyphs are coloured, not t
 
 PRD-R11 Menu layout (top to bottom). Items marked "conditional" appear only in that state.
 
-1. Status line (conditional): plain sentence explaining the current problem, clickable to the fix. Examples: "Chưa có quyền điều khiển thiết bị. Bấm để cấp quyền." / "1Password đang giữ chế độ nhập bảo mật." (with app name and icon).
+1. Status line (conditional): plain sentence explaining the current problem, clickable to the fix. Examples: "Chưa có quyền điều khiển thiết bị. Bấm để cấp quyền." / "1Password đang giữ chế độ nhập bảo mật." (with app name and icon). When no other line applies, the same place shows a downloaded update that waits to install (PRD-R50) or, for 24 hours after an update, the version now installed (PRD-R52), with their PRD-R43 rows. *(Amendment of 2026-11-23 (1.1.1), the product owner's decisions, `docs/decisions/0011-pa-decisions-2026-11-23.md` items 5 and 6.)*
 2. `Tiếng Việt` / `Tiếng Anh` radio pair, with the hotkey shown on the right.
 3. Separator. `Telex` / `VNI` radio pair.
 4. Submenu `Với <App name>` (frontmost app before the menu opened): `Nhớ lựa chọn` (default), `Luôn tiếng Anh`, `Luôn tiếng Việt`, `Bỏ qua ứng dụng này`, then `Báo lỗi với ứng dụng này...`.
@@ -377,9 +377,13 @@ PRD-R43 Every error message MUST state what happened, which app or component is 
 | Non-Latin input source active | Dimmed icon, status line | `Đang dùng bàn phím {{SourceName}}. {{AppName}} tạm dừng.` | none |
 | App in Known limitation list | Status line when that app is frontmost | one-line limitation text | `Tìm hiểu thêm` |
 | Update failed | Update window | `Không tải được bản cập nhật. Bạn vẫn đang dùng bản {{Version}}, mọi thứ hoạt động bình thường.` | `Thử lại`, `Tải từ trang web` |
+| Update downloaded, waiting to install (PRD-R50, 1.1.1) | Menu status line when no other line applies; no icon badge | `Bản {{Version}} đã tải xong, sẽ được cài khi bạn thoát {{AppName}} hoặc khởi động lại máy.` | `Cài đặt và mở lại...` (the update window, where `Install and Relaunch` installs it) |
+| First 24 hours after an update (PRD-R52, 1.1.1) | Menu status line when no other line applies; no window, notification or icon badge | `{{AppName}} đã được cập nhật lên bản {{Version}}.` | `Xem có gì mới` (that version's section of the website changelog, in the browser) |
 | Import file invalid | Import sheet | `File này không đúng định dạng. Dòng 12: thiếu phần nội dung đầy đủ.` | `Chọn file khác` |
 | Macros empty | Macros pane | `Chưa có mục viết tắt nào. Ví dụ: gõ "vn" để ra "Việt Nam".` | `Thêm viết tắt`, `Nhập từ file...` |
 | Apps list empty | Apps pane | `Các ứng dụng bạn gõ sẽ hiện ở đây để bạn đặt quy tắc riêng.` | none |
+
+*(Amendment of 2026-11-23 (1.1.1), the product owner's decisions, `docs/decisions/0011-pa-decisions-2026-11-23.md` items 5 and 6:)* the two update rows are not errors but share the menu status line and its form (what happened, which version, one action). They rank below every other line of the status line (PRD-R11 item 1), the waiting update above the installed version, so they never hide a problem or the frontmost app's limitation.
 
 PRD-R44 When permission is missing or the tap is not running, keyboard input MUST pass through unchanged (fail open). The app MUST never leave the keyboard unusable.
 
@@ -408,11 +412,11 @@ Acceptance: a non-technical tester files a usable report in under 2 minutes; a m
 
 ## 12. Update UX
 
-PRD-R50 Updates use Sparkle 2 with the standard user driver, configured so that: automatic checks run daily (D19); stable updates download in the background and install on quit or restart (D20); the user can choose "Install now" from the update window; no update ever installs while the app is in the middle of a word.
+PRD-R50 Updates use Sparkle 2 with the standard user driver, configured so that: automatic checks run every 6 hours on every channel (D19); stable updates download in the background and install on quit or restart (D20); the user can choose "Install now" from the update window; no update ever installs while the app is in the middle of a word. While a downloaded update waits to install, the menu status line says so (PRD-R43, `Bản {{Version}} đã tải xong, sẽ được cài khi bạn thoát {{AppName}} hoặc khởi động lại máy.`); its action `Cài đặt và mở lại...` opens the update window on that update, where `Install and Relaunch` installs it and reopens the app (`02-platform.md` PLT-R1105). *(Amendment of 2026-11-23 (1.1.1), the product owner's decisions, `docs/decisions/0011-pa-decisions-2026-11-23.md` items 4 and 5: checks ran daily, counted from the last check, and nothing told the user that an update downloaded while they typed was waiting, which an input method that rarely quits can keep for days. The product owner asked that the click restart and install; it opens the update window first, one more click, because Sparkle 2.10.1 lets the app run the install itself only by holding the update cycle for as long as the update waits (integrator's call, item 5).)*
 
 PRD-R51 The update window MUST show release notes in the interface language, short (5 lines max visible, "more" link to the changelog), led by user-visible fixes listed by app name.
 
-PRD-R52 After an update, settings, per-app memory, macros and permissions MUST be intact. The first launch after an update shows nothing unless a setting meaning changed (then one line in the menu status line for 24 hours, linking to release notes). Permission loss after an update is a release-blocking bug (QA-R).
+PRD-R52 After an update, settings, per-app memory, macros and permissions MUST be intact. For 24 hours from the first launch after an update, the menu status line shows `{{AppName}} đã được cập nhật lên bản {{Version}}.` with `Xem có gì mới`, which opens that version's section of the website changelog in the interface language (PRD-R43); no window, no notification, no icon badge. The line is not shown after a fresh install or a downgrade, nor for an update whose first launch opens the permission screen (QA-R42, PRD-R42), and it ends early when the user opens the changelog from it. When a setting's meaning changed in a release, that version's changelog names it first and the line carries a hint saying so (its copy is drafted with the first such setting). Permission loss after an update is a release-blocking bug (QA-R). *(Amendment of 2026-11-23 (1.1.1), the product owner's decision, `docs/decisions/0011-pa-decisions-2026-11-23.md` item 6: the first launch after an update showed nothing unless a setting meaning changed, and then one line for 24 hours linking to the release notes.)*
 
 PRD-R53 Users MAY switch channel (Stable/Beta) in the About pane. Switching from Beta back to Stable offers the next stable when it is newer; it does not downgrade automatically and says so.
 
