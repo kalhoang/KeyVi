@@ -278,6 +278,25 @@ def check_defaults(run: Run) -> dict:
                                                        "upgrade-out/snapshots/defaults-at-exit.plist"])
 
 
+def check_updated_line(run: Run) -> dict:
+    """Advisory (PRD-R52 amended 2026-11-23, 1.1.1): the export 15 s after the relaunch shows whether the updated line
+    started, which happens once the update launch's self-check passed (UpdatedNotice.selfCheckDecided). A candidate
+    before 1.1.1 has no such key: not-run."""
+    after = load_plist(run.out / "snapshots" / "defaults-after.plist")
+    since = after.get("launch.updatedNoticeSince")
+    if since is None:
+        passed, evidence = None, ("launch.updatedNoticeSince is absent from the export 15 s after the relaunch (a "
+                                  "candidate before 1.1.1 has no updated line)")
+    else:
+        passed = is_number(since) and since > 0
+        evidence = (f"launch.updatedNoticeSince {since!r} in the export 15 s after the relaunch: "
+                    f"{'the updated line started' if passed else 'the updated line did not start'}")
+    item = check("updated-line", "PRD-R52 (amended 2026-11-23): the updated line starts once the update's self-check "
+                 "passes", passed, evidence, ["upgrade-out/snapshots/defaults-after.plist"])
+    item["advisory"] = True
+    return item
+
+
 def permission_evidence(run: Run, started: float) -> dict:
     """What the candidate's first launch showed or asked: TCC requests and prompts, prompt processes, its windows.
     `missing` names the evidence that could not be read: without it "no prompt" cannot be shown."""
@@ -572,8 +591,8 @@ def evaluate(run: Run, feed: dict, options: dict) -> dict:
     checks = [check_artefacts_result(run), check_previous(run), check_seeded(run), check_update(run),
               check_version(run)]
     files_check, files_detail = check_files(run)
-    checks += [files_check, check_content(run), check_defaults(run), check_permissions(run), check_tap(run),
-               check_typing(run)]
+    checks += [files_check, check_content(run), check_defaults(run), check_updated_line(run), check_permissions(run),
+               check_tap(run), check_typing(run)]
     update_check, update_report = check_update_egress(run)
     checks.append(update_check)
     channel = check_channel(run, feed["probe"]) if options["channel"] else check(

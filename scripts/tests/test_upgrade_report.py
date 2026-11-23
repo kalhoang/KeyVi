@@ -393,6 +393,26 @@ class ComparisonTests(unittest.TestCase):
         gone = {k: v for k, v in after.items() if k != "launchGuard.appVersion"}
         self.assertEqual(report.compare_defaults(before, gone)["unexplained"], ["launchGuard.appVersion"])
 
+    def test_the_updated_line_keys_are_explained(self):
+        # From 1.1.1 the candidate's launch stores its build and the start of the 24-hour updated line, 0 when none
+        # (UpdatedNotice, PRD-R52 amended 2026-11-23); 1.1.0 and earlier never wrote either key.
+        before = {"launchGuard.appVersion": 3450518130, "SUEnableAutomaticChecks": False}
+        after = dict(before, **{"launch.lastBuild": 1010100, "launch.updatedNoticeSince": 1795414850.0})
+        self.assertEqual(report.compare_defaults(before, after)["unexplained"], [])
+        ended = dict(after, **{"launch.updatedNoticeSince": 0.0})
+        self.assertEqual(report.compare_defaults(before, ended)["unexplained"], [])
+        # A rule covers only the values its code writes.
+        odd = dict(after, **{"launch.lastBuild": "1010100", "launch.updatedNoticeSince": True})
+        self.assertEqual(report.compare_defaults(before, odd)["unexplained"],
+                         ["launch.lastBuild", "launch.updatedNoticeSince"])
+
+    def test_a_scheduled_check_interval_in_defaults_is_unexplained(self):
+        # A guard: the 6-hour interval comes from Info.plist only (PLT-R1105 amended 2026-11-23), so a
+        # SUScheduledCheckInterval key in the defaults domain is a change nothing in the app makes.
+        before = {"SUEnableAutomaticChecks": False}
+        after = dict(before, SUScheduledCheckInterval=21600)
+        self.assertEqual(report.compare_defaults(before, after)["unexplained"], ["SUScheduledCheckInterval"])
+
     def test_store_dumps_compare_every_field_and_new_fields_must_read_as_not_set(self):
         before = {"user": {"tonePlacement": "set(modern)"}, "appModes": {"apps": []}, "macros": [1]}
         after = {"user": {"tonePlacement": "set(modern)", "typoCorrection": "unset", "neverCorrect": []},
@@ -584,8 +604,9 @@ class VerdictHelpers:
 class VerdictTests(VerdictHelpers, unittest.TestCase):
     def test_a_complete_run_passes_every_check(self):
         result = self.evaluate()
-        self.assertEqual(result["verdict"], "PASS", [c for c in result["checks"] if c["result"] != "pass"])
-        self.assertEqual(len(result["checks"]), 15)
+        self.assertEqual(result["verdict"], "PASS", [c for c in result["checks"] if c["result"] != "pass"
+                                                     and not c.get("advisory")])
+        self.assertEqual(len(result["checks"]), 16)
 
     def test_a_slow_tap_or_slow_typing_fails_its_check(self):
         self.assertEqual(self.results(self.evaluate(tap=2.4))["tap-within-2s"], "fail")
@@ -620,6 +641,30 @@ class VerdictTests(VerdictHelpers, unittest.TestCase):
         result = self.evaluate(dropped_early)
         self.assertEqual(self.results(result)["defaults-domain"], "fail")
         self.assertIn("SUEnableAutomaticChecks False -> <absent>", self.evidence(result, "defaults-domain"))
+
+    def test_the_updated_line_check(self):
+        # Advisory (PRD-R52 amended 2026-11-23): the export 15 s after the relaunch shows whether the updated line
+        # started once the self-check passed; a candidate before 1.1.1 has no such key.
+        def since(value):
+            def change(out: Path) -> None:
+                path = out / "snapshots" / "defaults-after.plist"
+                values = report.load_plist(path)
+                values.update({"launch.lastBuild": 1010100, "launch.updatedNoticeSince": value})
+                with path.open("wb") as handle:
+                    plistlib.dump(values, handle)
+            return change
+        started = self.evaluate(since(1795414850.0))
+        item = next(c for c in started["checks"] if c["id"] == "updated-line")
+        self.assertEqual((item["result"], item.get("advisory")), ("pass", True))
+        self.assertEqual(self.results(started)["defaults-domain"], "pass")
+        self.assertEqual(started["verdict"], "PASS")
+        ended = self.evaluate(since(0.0))
+        self.assertEqual(self.results(ended)["updated-line"], "fail")
+        self.assertEqual((ended["verdict"], ended["failed"], ended["advisories"]), ("PASS", [], ["updated-line"]))
+        absent = self.evaluate()
+        item = next(c for c in absent["checks"] if c["id"] == "updated-line")
+        self.assertEqual((item["result"], item.get("advisory")), ("not-run", True))
+        self.assertEqual((absent["verdict"], absent["notRun"]), ("PASS", []))
 
     def test_missing_permission_evidence_is_not_a_pass(self):
         for name in ("evidence/app-windows-after.json", "evidence/prompt-processes.txt", "logs/tccd.log"):
