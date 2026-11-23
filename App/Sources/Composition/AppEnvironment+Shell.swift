@@ -225,16 +225,10 @@ extension AppEnvironment: StatusMenuActions {
         case .safeModeChoices: presentSafeMode()
         case .openSettings: openSettings()
         case .installWaitingUpdate: updater?.installWaitingUpdate()  // PRD-R50: route E installs at once
-        case .showWhatsNew(let url): showWhatsNew(url)
+        case .showWhatsNew(let url):  // PRD-R52: the changelog opens and the line ends
+            UpdatedNotice(store: keyValues).openWhatsNew(url) { _ = NSWorkspace.shared.open($0) }
         case .none: break
         }
-    }
-
-    /// PRD-R52 (1.1.1): the version's changelog section in the browser; opening it ends the "updated" line (design
-    /// section 5 item 9).
-    private func showWhatsNew(_ url: URL) {
-        NSWorkspace.shared.open(url)
-        UpdatedNotice(store: keyValues).end()
     }
 
     /// PLT-R540: one click adds `requireTextFocus: never` to this app's one user override (a compatibility mode

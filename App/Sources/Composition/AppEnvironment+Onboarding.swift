@@ -95,9 +95,7 @@ extension AppEnvironment {
         let verdict = UpdateSelfCheck.verdict(state: host.state, permissions: health)
         guard verdict != .pending else { return }
         selfCheckPending = false
-        if UpdatedNotice.shouldStart(isUpdate: updateLaunch, verdict: verdict) {
-            UpdatedNotice(store: keyValues).start(now: Date())
-        }
+        UpdatedNotice(store: keyValues).selfCheckDecided(isUpdate: updateLaunch, verdict: verdict, now: Date())
         updateLaunch = false
         if verdict == .showPermissionScreen { presentOnboarding(startAt: .permission) }
     }

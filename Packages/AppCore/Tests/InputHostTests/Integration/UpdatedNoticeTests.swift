@@ -75,10 +75,32 @@ struct UpdatedNoticeTests {
         #expect(notice.isShowing(now: t0 + 60) == false, "a downgrade clears the line")
     }
 
-    @Test func onlyAPassedSelfCheckStartsTheLine() {
-        #expect(UpdatedNotice.shouldStart(isUpdate: true, verdict: .passed))
-        #expect(UpdatedNotice.shouldStart(isUpdate: true, verdict: .showPermissionScreen) == false, "QA-R42, PRD-R42")
-        #expect(UpdatedNotice.shouldStart(isUpdate: true, verdict: .pending) == false)
-        #expect(UpdatedNotice.shouldStart(isUpdate: false, verdict: .passed) == false)
+    /// The composition root's one call when the QA-R42 self-check has decided (`evaluateSelfCheck`).
+    @Test func aPassedSelfCheckOfAnUpdateStartsTheLine() {
+        notice.selfCheckDecided(isUpdate: true, verdict: .passed, now: t0)
+        #expect(store.double(forKey: UpdatedNotice.sinceKey) == t0.timeIntervalSince1970)
+        #expect(notice.isShowing(now: t0 + 60))
+    }
+
+    @Test(
+        "No other self-check decision starts the line",
+        arguments: [
+            (true, UpdateSelfCheck.Verdict.showPermissionScreen), (true, .pending), (false, .passed),
+            (false, .showPermissionScreen),
+        ])
+    func noOtherDecisionStartsTheLine(isUpdate: Bool, verdict: UpdateSelfCheck.Verdict) {
+        notice.selfCheckDecided(isUpdate: isUpdate, verdict: verdict, now: t0)
+        #expect(store.double(forKey: UpdatedNotice.sinceKey) == 0, "QA-R42, PRD-R42: the permission screen, no line")
+        #expect(notice.isShowing(now: t0 + 60) == false)
+    }
+
+    /// The line's action (`StatusLine.Action.showWhatsNew`): the changelog opens and the line ends (design 5 item 9).
+    @Test func openingTheChangelogEndsTheLine() throws {
+        let url = try #require(URL(string: "https://updates.example.test/en/changelog/#v1.1.1"))
+        notice.start(now: t0)
+        var opened: [URL] = []
+        notice.openWhatsNew(url) { opened.append($0) }
+        #expect(opened == [url])
+        #expect(notice.isShowing(now: t0 + 60) == false)
     }
 }

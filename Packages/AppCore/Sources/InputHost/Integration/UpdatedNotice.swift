@@ -32,14 +32,24 @@ public struct UpdatedNotice: Sendable {
         return previousBuild == 0 || previousBuild <= build
     }
 
-    /// True only for an update launch whose self-check passed (QA-R42): the permission screen means no line.
-    public static func shouldStart(isUpdate: Bool, verdict: UpdateSelfCheck.Verdict) -> Bool {
-        isUpdate && verdict == .passed
+    /// Called once the QA-R42 self-check of this launch has decided: starts the line only for an update launch whose
+    /// check passed; the permission screen (PRD-R42) means no line for this update. `isUpdate` is `noteLaunch`'s
+    /// answer for this launch.
+    public func selfCheckDecided(isUpdate: Bool, verdict: UpdateSelfCheck.Verdict, now: Date) {
+        guard isUpdate, verdict == .passed else { return }
+        start(now: now)
     }
 
     public func start(now: Date) { store.set(now.timeIntervalSince1970, forKey: Self.sinceKey) }
 
     public func end() { store.set(0.0, forKey: Self.sinceKey) }
+
+    /// The line's "Xem có gì mới": opens the version's changelog section with `open`, and the line ends (design 5
+    /// item 9).
+    public func openWhatsNew(_ url: URL, using open: (URL) -> Void) {
+        open(url)
+        end()
+    }
 
     /// 0 <= now - start < `duration`. Not a pure read: a `now` before the start ends the line (`end()`), so neither
     /// a clock set back after the start nor a start taken while the clock ran ahead brings it back later.
