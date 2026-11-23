@@ -70,15 +70,34 @@ enum UpdaterFixtures {
         return info
     }
 
-    /// A real `SPUUserUpdateState`, only to pass to `updater(_:userDidMake:forUpdate:state:)`.
-    static func userUpdateState() throws -> SPUUserUpdateState {
+    /// A real `SPUUserUpdateState`, to pass to `updater(_:userDidMake:forUpdate:state:)` and to the user driver.
+    static func userUpdateState(
+        stage: SPUUserUpdateStage = .notDownloaded, userInitiated: Bool = false
+    ) throws -> SPUUserUpdateState {
+        let state = try decoded(
+            SPUUserUpdateState.self, from: UserUpdateStateArchive(stage: stage, userInitiated: userInitiated))
+        #expect(state.stage == stage && state.userInitiated == userInitiated, "the archive keys still match Sparkle")
+        return state
+    }
+
+    /// A real `SUAppcastItem` with this display version, not critical and not information-only. `SUAppcastItem`
+    /// has no public initializer and `SUAppcastItem.empty()` has an empty version (SUAppcastItem.m:390-398).
+    static func appcastItem(version: String) throws -> SUAppcastItem {
+        let item = try decoded(SUAppcastItem.self, from: AppcastItemArchive(version: version))
+        #expect(item.displayVersionString == version && !item.isCriticalUpdate && !item.isInformationOnlyUpdate)
+        return item
+    }
+
+    /// Decodes a real instance of Sparkle's `target` class from a stand-in archive that names that class.
+    private static func decoded<Target: NSObject & NSSecureCoding>(
+        _ target: Target.Type, from standIn: some NSObject & NSSecureCoding
+    ) throws -> Target {
         let archiver = NSKeyedArchiver(requiringSecureCoding: true)
-        archiver.setClassName(NSStringFromClass(SPUUserUpdateState.self), for: UserUpdateStateArchive.self)
-        archiver.encode(UserUpdateStateArchive(), forKey: NSKeyedArchiveRootObjectKey)
+        archiver.setClassName(NSStringFromClass(target), for: type(of: standIn))
+        archiver.encode(standIn, forKey: NSKeyedArchiveRootObjectKey)
         archiver.finishEncoding()
-        let state = try NSKeyedUnarchiver.unarchivedObject(
-            ofClass: SPUUserUpdateState.self, from: archiver.encodedData)
-        return try #require(state)
+        let value = try NSKeyedUnarchiver.unarchivedObject(ofClass: target, from: archiver.encodedData)
+        return try #require(value, "Sparkle refused the \(NSStringFromClass(target)) archive")
     }
 
     /// A real, never started `SPUUpdater`, only to pass to the delegate methods.
@@ -92,19 +111,54 @@ enum UpdaterFixtures {
 }
 
 /// Stands in for `SPUUserUpdateState` in a keyed archive: Sparkle offers no public initializer, so the fixture
-/// decodes a real instance (stage 0, not user initiated) from an archive that names Sparkle's class.
+/// decodes a real instance from an archive that names Sparkle's class, with the keys of
+/// `-[SPUUserUpdateState initWithCoder:]` (stage 0 not downloaded, 1 downloaded, 2 installing).
 @objc(UpdaterTestsUserUpdateStateArchive)
 private final class UserUpdateStateArchive: NSObject, NSSecureCoding {
     static let supportsSecureCoding = true
-    override init() {}
-    init?(coder: NSCoder) {}
-    func encode(with coder: NSCoder) {}
+    let stage: SPUUserUpdateStage
+    let userInitiated: Bool
+
+    init(stage: SPUUserUpdateStage, userInitiated: Bool) {
+        self.stage = stage
+        self.userInitiated = userInitiated
+    }
+
+    init?(coder: NSCoder) { nil }
+
+    func encode(with coder: NSCoder) {
+        coder.encode(stage.rawValue, forKey: "SPUUserUpdateStateStage")
+        coder.encode(userInitiated, forKey: "SPUUserUpdateStateUserInitiated")
+    }
+}
+
+/// Stands in for `SUAppcastItem` in a keyed archive, with the keys `-[SUAppcastItem initWithCoder:]` requires or
+/// it returns nil (SUAppcastItem.m:105-188): a file or info URL, a valid installation type, the build and the
+/// properties dictionary; the display version is the one the tests read.
+@objc(UpdaterTestsAppcastItemArchive)
+private final class AppcastItemArchive: NSObject, NSSecureCoding {
+    static let supportsSecureCoding = true
+    let version: String
+
+    init(version: String) { self.version = version }
+
+    init?(coder: NSCoder) { nil }
+
+    func encode(with coder: NSCoder) {
+        coder.encode(version as NSString, forKey: "displayVersionString")
+        coder.encode("1010200" as NSString, forKey: "versionString")
+        coder.encode(URL(string: "https://example.invalid/fixture.zip")! as NSURL, forKey: "fileURL")
+        coder.encode("application" as NSString, forKey: "SUAppcastItemInstallationType")
+        coder.encode([String: String]() as NSDictionary, forKey: "propertiesDictionary")
+    }
 }
 
 /// Records what the controller asks of Sparkle.
 @MainActor
 final class FakeUpdateDriver: UpdateDriving {
     var canCheckForUpdates = true
+    /// Sparkle's `sessionInProgress`: true while a session runs, for example while its update window is on screen.
+    var sessionInProgress = false
     var automaticallyChecksForUpdates = true {
         didSet { checkWrites += 1 }
     }
@@ -194,6 +248,8 @@ final class UpdaterHarness {
     private(set) var changes: [UpdatePreferenceChange] = []
     private(set) var factoryCalls = 0
     private(set) var reportError: UpdaterErrorHandler?
+    /// The waiting line's one-shot request that the controller hands to the user driver (route E), set at start.
+    private(set) var directInstall: DirectInstallRequest?
     /// Work handed to `onNextMainTurn`, run by `runMainTurn()` in order.
     private(set) var mainTurns: [@MainActor () -> Void] = []
 
@@ -204,9 +260,10 @@ final class UpdaterHarness {
             info: info, onNextMainTurn: { [unowned self] in mainTurns.append($0) }, logger: logger,
             localizer: { localizer }, presenter: presenter,
             openURL: { [unowned self] in openedURLs.append($0) },
-            makeDriver: { [unowned self] _, onError in
+            makeDriver: { [unowned self] _, onError, request in
                 factoryCalls += 1
                 reportError = onError
+                directInstall = request
                 return driver
             })
         controller = UpdaterController(

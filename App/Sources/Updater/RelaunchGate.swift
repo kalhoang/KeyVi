@@ -7,6 +7,10 @@
 // 2.10.1, taking over `updater(_:willInstallUpdateOnQuit:immediateInstallationBlock:)` stalls the whole update
 // cycle until the handler runs (no manual check, no scheduled check, no critical-update window), so holding the
 // handler while the keyboard is busy would freeze the updater for the rest of the session.
+//
+// PRD-R50 (amended 2026-11-23, 1.1.1): an update handed back here waits, and the menu status line says so; its
+// action installs it through a user-initiated check (`UpdaterController.installWaitingUpdate`). The rule itself does
+// not change.
 import RealtimeSupport
 
 /// Keyboard state the rule reads, supplied by the composition root.

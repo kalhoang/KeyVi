@@ -28,6 +28,13 @@
   otherwise it returns false, because returning true stalls Sparkle's update cycle (no manual or scheduled
   checks, no critical-update window) until the handler runs, and Sparkle then installs at quit without
   relaunching (PLT-R1105, PRD-R54).
+  - *Amendment of 2026-11-23 ([0011](0011-pa-decisions-2026-11-23.md) item 5):* from 1.1.1 the subclass also
+    answers the prompt of a staged update with an install, without a window, when the menu's waiting-update line
+    asked for it: the line arms a one-shot request and starts a user-initiated check, and only that check's prompt,
+    at the stage `installing` and not information-only, is answered (Sparkle's user driver header: at that stage the
+    reply "behaves as a fast install and Relaunch"). Every other prompt, a critical update's own window included, is
+    Sparkle's standard window. The delegate still returns false whenever it does not install at once and never calls
+    the handler later. A Sparkle update re-checks this override.
 - Upgrades of the pin are decision-record changes with the release notes reviewed for installer and
   signature changes; Dependabot proposes them (QA-R24).
 

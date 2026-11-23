@@ -14496,7 +14496,9 @@ enum ReportActions {
 // Settings D19-D21 live in settings.json (PLT-R1001); this controller mirrors them into Sparkle at launch and on
 // every change, and reports user changes made here (About pane, Sparkle's update window) back through
 // `onPreferenceChange` so the composition root writes them to the settings store. Sparkle starts only when the
-// bundle carries an https feed on the site host and a valid EdDSA key (PLT-R1102).
+// bundle carries an https feed on the site host and a valid EdDSA key (PLT-R1102). From 1.1.1 it also knows when a
+// downloaded update waits to install at quit, for the menu's status line, and installs it from that line through a
+// user-initiated check (PRD-R50, PLT-R1105 amended 2026-11-23).
 
 import AppKit
 import AppModel
@@ -14549,6 +14551,10 @@ final class UpdaterController: NSObject, UpdaterControlling {
     private var sparkleBaseline: SparkleChoices?
     private var driver: (any UpdateDriving)?
     private var startAttempted = false
+    /// PRD-R50 (1.1.1): a downloaded update that waits to install at quit (design 7.1).
+    private var waiting = WaitingUpdate()
+    /// Route E (design 6.1): armed by the waiting line, consumed by the user driver at the next prompt.
+    private let directInstall = DirectInstallRequest()
 
     /// `idleState` answers "seconds since the last key press, and is secure input on?" for the relaunch policy
     /// (PLT-R1105). Use `.infinity` seconds when no key was pressed since launch.
@@ -14574,10 +14580,11 @@ final class UpdaterController: NSObject, UpdaterControlling {
             log(.failed(code: refusal.rawValue), level: .error)
             return
         }
-        let driver = dependencies.makeDriver(self) { [weak self] error, acknowledgement in
+        let onError: UpdaterErrorHandler = { [weak self] error, acknowledgement in
             guard let self else { return acknowledgement() }
             presentFailure(error, acknowledgement: acknowledgement)
         }
+        let driver = dependencies.makeDriver(self, onError, directInstall)
         driver.sendsSystemProfile = false  // PRD-R55, also off in Info.plist and filtered by the delegate.
         push(preferences, to: driver)
         do {
@@ -14623,6 +14630,21 @@ final class UpdaterController: NSObject, UpdaterControlling {
     func checkForUpdates() {
         guard let driver, driver.canCheckForUpdates else { return }
         driver.checkForUpdates()
+    }
+
+    // MARK: The waiting update (PRD-R50, PLT-R1105, amended 2026-11-23 for 1.1.1)
+
+    /// The version of the downloaded update that waits to install at quit; nil when none waits.
+    var waitingUpdateVersion: String? { waiting.version }
+
+    /// The menu line's action: a user-initiated check, which resumes the staged install (design 4.2). Route E arms
+    /// the one-shot request first, so the user driver answers the prompt of this check with an install at once, but
+    /// only when a check really starts (`canCheckForUpdates` and no session in progress): a click while Sparkle's
+    /// window is on screen, such as its own window of a critical update (PRD-R54), only brings that window forward.
+    /// The install block handed back with the update is never called (ADR 0304).
+    func installWaitingUpdate() {
+        if let driver, driver.canCheckForUpdates, !driver.sessionInProgress { directInstall.arm() }
+        checkForUpdates()
     }
 
     // MARK: Internals
@@ -14730,6 +14752,8 @@ extension UpdaterController: SPUUpdaterDelegate {
     /// been idle for 60 s with secure input off and the update is not critical. Otherwise this returns false:
     /// returning true stalls Sparkle's update cycle until the handler runs, which would disable "Check for
     /// updates", stop the scheduled checks and hide critical updates (PRD-R54) while the keyboard stays busy.
+    /// The handed-back update then waits (PRD-R50, 1.1.1); the menu line reaches it through a user-initiated
+    /// check, never through this handler (design 6.1).
     func updater(
         _ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem,
         immediateInstallationBlock immediateInstallHandler: @escaping () -> Void
@@ -14741,8 +14765,19 @@ extension UpdaterController: SPUUpdaterDelegate {
             return true
         case .installOnQuit:
             log(.installScheduledOnQuit, level: .info)
+            waiting = waiting.applying(.handedBackForQuit(version: item.displayVersionString))
             return false
         }
+    }
+
+    /// Sparkle starts the install (at quit, after "Install and Relaunch", or after the line's click): nothing waits.
+    func updater(_ updater: SPUUpdater, willInstallUpdate item: SUAppcastItem) {
+        waiting = waiting.applying(.installStarting)
+    }
+
+    /// Route E: no release notes for the direct install, whose window never shows (design 6.1).
+    func updater(_ updater: SPUUpdater, shouldDownloadReleaseNotesForUpdate updateItem: SUAppcastItem) -> Bool {
+        !directInstall.isInstallingDirectly
     }
 
     func updater(_ updater: SPUUpdater, mayPerform updateCheck: SPUUpdateCheck) throws {
@@ -14754,19 +14789,32 @@ extension UpdaterController: SPUUpdaterDelegate {
     }
 
     func updater(_ updater: SPUUpdater, didAbortWithError error: any Error) {
+        directInstall.sessionEnded()
         let code = (error as NSError).code
         guard UpdateFailureFilter.isFailure(code: code) else { return }
+        waiting = waiting.applying(.sessionFailed)  // for example 1004: the staged installer is gone
         log(.failed(code: code), level: .error)
     }
 
+    /// At stage `installing` (an already staged update), a dismiss ("Install on Quit" or the close button) keeps it
+    /// waiting and "Skip This Version" cancels it (design 4.2).
     func updater(
         _ updater: SPUUpdater, userDidMake choice: SPUUserUpdateChoice, forUpdate updateItem: SUAppcastItem,
         state: SPUUserUpdateState
     ) {
+        if state.stage == .installing {
+            switch choice {
+            case .dismiss: waiting = waiting.applying(.userChoseInstallOnQuit(version: updateItem.displayVersionString))
+            case .skip: waiting = waiting.applying(.userSkipped)
+            case .install: break  // Sparkle starts the install and reports it through `willInstallUpdate`
+            @unknown default: break
+            }
+        }
         adoptSparkleChoices()
     }
 
     func updater(_ updater: SPUUpdater, didFinishUpdateCycleFor updateCheck: SPUUpdateCheck, error: (any Error)?) {
+        directInstall.sessionEnded()
         adoptSparkleChoices()
     }
 

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // UpdaterController with a fake Sparkle driver (QA-R3): channels, settings D19-D21 at launch and on change,
-// start-up refusals, logging, the idle relaunch and the update-failed alert. Delegate methods are called through
-// `any SPUUpdaterDelegate`, so a witness that stopped matching Sparkle's selector fails here.
+// start-up refusals, logging, the idle relaunch, the waiting update and its menu line (PRD-R50, 1.1.1) and the
+// update-failed alert. Delegate methods are called through `any SPUUpdaterDelegate`, so a witness that stopped
+// matching Sparkle's selector fails here.
 
 #if UPDATER_TESTS
 import AppModel
@@ -224,6 +225,7 @@ import Testing
         "updater:mayPerformUpdateCheck:error:", "updater:didFindValidUpdate:", "updater:didAbortWithError:",
         "updater:userDidMakeChoice:forUpdate:state:", "updater:didFinishUpdateCycleForUpdateCheck:error:",
         "allowedSystemProfileKeysForUpdater:", "feedParametersForUpdater:sendingSystemProfile:",
+        "updater:willInstallUpdate:", "updater:shouldDownloadReleaseNotesForUpdate:",
     ]
 
     @Test("Every delegate selector Sparkle sends is implemented", arguments: delegateSelectors)
@@ -261,11 +263,16 @@ import Testing
     }
 
     /// Offers Sparkle's immediate install to the delegate; returns whether it took over and how often it installed.
-    func offerInstall(_ harness: UpdaterHarness) -> (tookOver: Bool?, installs: Int) {
+    func offerInstall(
+        _ harness: UpdaterHarness, item: SUAppcastItem = SUAppcastItem.empty(), onInstall: @escaping () -> Void = {}
+    ) -> (tookOver: Bool?, installs: Int) {
         var installs = 0
         let tookOver = harness.delegate.updater?(
-            UpdaterFixtures.unstartedUpdater(), willInstallUpdateOnQuit: SUAppcastItem.empty(),
-            immediateInstallationBlock: { installs += 1 })
+            UpdaterFixtures.unstartedUpdater(), willInstallUpdateOnQuit: item,
+            immediateInstallationBlock: {
+                installs += 1
+                onInstall()
+            })
         return (tookOver, installs)
     }
 
@@ -315,6 +322,136 @@ import Testing
         harness.controller.checkForUpdates()
         #expect(harness.driver.checkCount == 1)
         #expect(harness.mainTurns.isEmpty)
+    }
+}
+
+/// PRD-R50, PLT-R1105 (amended 2026-11-23, 1.1.1): the downloaded update that waits for quit, and the menu line
+/// that installs it through a user-initiated check (route E answers its prompt with an install, design 6.1).
+extension UpdaterDelegateTests {
+    /// A started controller with "1.1.2" handed back to Sparkle (a key pressed 59 s ago); `onInstall` runs if the
+    /// install block that came with the offer is ever called.
+    func waitingHarness(onInstall: @escaping () -> Void = {}) throws -> UpdaterHarness {
+        let harness = UpdaterHarness()
+        harness.controller.start()
+        harness.idle.pressKey()
+        harness.advance(seconds: 59)
+        let offer = offerInstall(harness, item: try UpdaterFixtures.appcastItem(version: "1.1.2"), onInstall: onInstall)
+        #expect(offer.tookOver == false)
+        return harness
+    }
+
+    @Test("PRD-R50: a key within 60 s leaves a waiting update with Sparkle's version")
+    func aKeyWithin60sLeavesAWaitingUpdate_PRDR50() throws {
+        let harness = try waitingHarness()
+        #expect(harness.controller.waitingUpdateVersion == "1.1.2")
+    }
+
+    @Test("PLT-R1105: an immediate install leaves no waiting update")
+    func anImmediateInstallLeavesNoWaitingUpdate() throws {
+        let harness = UpdaterHarness()
+        harness.idle.pressKey()
+        harness.advance(seconds: 60)
+        let offer = offerInstall(harness, item: try UpdaterFixtures.appcastItem(version: "1.1.2"))
+        #expect(offer.tookOver == true && offer.installs == 1)
+        #expect(harness.controller.waitingUpdateVersion == nil)
+    }
+
+    @Test("The menu line starts a user-initiated check")
+    func theMenuLineStartsAUserInitiatedCheck() throws {
+        let harness = try waitingHarness()
+        harness.controller.installWaitingUpdate()
+        #expect(harness.driver.checkCount == 1)
+        #expect(harness.updateEvents == [.installScheduledOnQuit])
+    }
+
+    @Test("ADR 0304: the install block is never called after handing the update back")
+    func theInstallBlockIsNeverCalledAfterHandingBack() throws {
+        var blockCalls = 0
+        let harness = try waitingHarness { blockCalls += 1 }
+        harness.controller.installWaitingUpdate()
+        harness.controller.installWaitingUpdate()
+        #expect(blockCalls == 0)
+        #expect(harness.driver.checkCount == 2)
+    }
+
+    @Test("Sparkle starting the install ends the line")
+    func sparkleStartingTheInstallEndsTheLine() throws {
+        let harness = try waitingHarness()
+        harness.delegate.updater?(
+            UpdaterFixtures.unstartedUpdater(), willInstallUpdate: try UpdaterFixtures.appcastItem(version: "1.1.2"))
+        #expect(harness.controller.waitingUpdateVersion == nil)
+    }
+
+    @Test("Install on Quit (or closing the window) at stage installing keeps the line; Skip ends it")
+    func installOnQuitInTheWindowKeepsTheLineAndSkipEndsIt() throws {
+        let harness = UpdaterHarness()
+        harness.controller.start()
+        let item = try UpdaterFixtures.appcastItem(version: "1.1.2")
+        let updater = UpdaterFixtures.unstartedUpdater()
+        let installing = try UpdaterFixtures.userUpdateState(stage: .installing, userInitiated: true)
+        harness.delegate.updater?(updater, userDidMake: .dismiss, forUpdate: item, state: installing)
+        #expect(harness.controller.waitingUpdateVersion == "1.1.2")
+        harness.delegate.updater?(updater, userDidMake: .skip, forUpdate: item, state: installing)
+        #expect(harness.controller.waitingUpdateVersion == nil)
+        let notDownloaded = try UpdaterFixtures.userUpdateState(stage: .notDownloaded, userInitiated: true)
+        harness.delegate.updater?(updater, userDidMake: .dismiss, forUpdate: item, state: notDownloaded)
+        #expect(harness.controller.waitingUpdateVersion == nil, "a dismiss before the download stages nothing")
+        harness.delegate.updater?(updater, userDidMake: .install, forUpdate: item, state: installing)
+        #expect(harness.controller.waitingUpdateVersion == nil)
+    }
+
+    @Test("A failed session ends the line; a session without an update keeps it")
+    func aFailedSessionEndsTheLine() throws {
+        let harness = try waitingHarness()
+        let updater = UpdaterFixtures.unstartedUpdater()
+        harness.delegate.updater?(updater, didAbortWithError: NSError(domain: "SUSparkleErrorDomain", code: 1001))
+        #expect(harness.controller.waitingUpdateVersion == "1.1.2")
+        harness.delegate.updater?(updater, didAbortWithError: NSError(domain: "SUSparkleErrorDomain", code: 1004))
+        #expect(harness.controller.waitingUpdateVersion == nil, "the installer is gone (1004)")
+    }
+
+    @Test("Route E: the line arms the request only when a check really starts; the session end disarms it")
+    func theMenuLineArmsTheRequestOnlyWhenACheckStarts() throws {
+        let harness = try waitingHarness()
+        let request = try #require(harness.directInstall)
+        let updater = UpdaterFixtures.unstartedUpdater()
+        harness.driver.canCheckForUpdates = false
+        harness.controller.installWaitingUpdate()
+        #expect(!request.isArmed && harness.driver.checkCount == 0, "a busy updater: nothing happens")
+        harness.driver.canCheckForUpdates = true
+        harness.driver.sessionInProgress = true  // a window on screen, such as Sparkle's own critical-update window
+        harness.controller.installWaitingUpdate()
+        #expect(!request.isArmed, "the click only brings the open window forward")
+        #expect(harness.driver.checkCount == 1)
+        harness.driver.sessionInProgress = false
+        harness.controller.installWaitingUpdate()
+        #expect(request.isArmed && harness.driver.checkCount == 2)
+        harness.delegate.updater?(updater, didFinishUpdateCycleFor: .updates, error: nil)
+        #expect(!request.isArmed)
+    }
+
+    @Test("Route E: no release notes are fetched for the direct install, and they are again afterwards")
+    func releaseNotesAreSkippedOnlyDuringADirectInstall() throws {
+        let harness = try waitingHarness()
+        let request = try #require(harness.directInstall)
+        let updater = UpdaterFixtures.unstartedUpdater()
+        let item = try UpdaterFixtures.appcastItem(version: "1.1.2")
+        #expect(harness.delegate.updater?(updater, shouldDownloadReleaseNotesForUpdate: item) == true)
+        harness.controller.installWaitingUpdate()
+        #expect(request.reply(stage: .installing, userInitiated: true, informationOnly: false) == .install)
+        #expect(harness.delegate.updater?(updater, shouldDownloadReleaseNotesForUpdate: item) == false)
+        harness.delegate.updater?(updater, didAbortWithError: NSError(domain: "SUSparkleErrorDomain", code: 4007))
+        #expect(harness.delegate.updater?(updater, shouldDownloadReleaseNotesForUpdate: item) == true)
+    }
+
+    @Test("Route E: \"Kiểm tra cập nhật...\" and the About pane button never arm the request")
+    func aPlainCheckNeverArmsTheRequest() throws {
+        let harness = try waitingHarness()
+        let request = try #require(harness.directInstall)
+        harness.controller.checkForUpdates()
+        #expect(harness.driver.checkCount == 1)
+        #expect(!request.isArmed)
+        #expect(harness.controller.waitingUpdateVersion == "1.1.2")
     }
 }
 
