@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // QA-R42: on the first launch after an update the app checks itself (permission state, tap creation) and, on
-// failure, shows the targeted permission screen (PRD-R42) instead of failing silently. PRD-R52: otherwise the
-// first launch after an update shows nothing unless a setting's meaning changed. The synthetic round trip in an
-// off-screen field is not part of v1 (the platform spec does not provide an off-screen target; VERIFY with the
-// runner suites). Workstream W2-A.
+// failure, shows the targeted permission screen (PRD-R42) instead of failing silently. PRD-R52 (amended
+// 2026-11-23, 1.1.1): when the check passes, the menu shows the 24-hour "updated" line, which lives in
+// `UpdatedNotice`. The synthetic round trip in an off-screen field is not part of v1 (the platform spec does not
+// provide an off-screen target; VERIFY with the runner suites). Workstream W2-A.
 
 public import AppModel
 public import SettingsStore
@@ -70,10 +70,10 @@ public struct UpdateSelfCheck: Sendable {
     }
 }
 
-/// PRD-R52: settings whose meaning changed in a release (key and the version that changed it). Empty in v1, so
-/// the first launch after an update shows nothing. DEFERRED until the first entry: recording the previous version,
-/// the 24-hour menu status line (needs a Status-table key) and its release-notes link. A test fails as soon as an
-/// entry is added, so the list cannot grow without that wiring.
+/// PRD-R52: settings whose meaning changed in a release (key and the version that changed it). Empty in 1.1.1.
+/// Since 1.1.1 every update gets the 24-hour "updated" line (`UpdatedNotice`); an entry adds a hint under that line,
+/// its copy drafted with the entry (amended 2026-11-23). A test fails as soon as an entry is added, so the list
+/// cannot grow without the hint.
 public enum SettingMeaningChanges {
     public struct Entry: Sendable, Hashable {
         public var version: LooseVersion

@@ -240,6 +240,6 @@ struct UpdateSelfCheckTests {
     @Test func noSettingChangedMeaningInVersionOne_PRD_R52() {
         #expect(
             SettingMeaningChanges.entries.isEmpty,
-            "the 24-hour status line and its release-notes link are not wired yet: wire them with the first entry")
+            "an entry needs the hint under the updated line and its copy (PRD-R52 amended 2026-11-23)")
     }
 }
