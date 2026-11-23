@@ -16,6 +16,9 @@
   `SUScheduledCheckInterval = 86400`, `SUAllowsAutomaticUpdates`, `SUAutomaticallyUpdate`,
   `SUEnableSystemProfiling = NO` (PRD-R55), `SUVerifyUpdateBeforeExtraction = YES` (PLT-R1102; read
   by 2.10.1 in SPUUpdater.m and Autoupdate/AppInstaller.m).
+  - *Amendment of 2026-11-23 ([0011](0011-pa-decisions-2026-11-23.md) item 4):* `SUScheduledCheckInterval = 21600`
+    from 1.1.1, set in `Info.plist` only, never at run time (a user-defaults value, which only Sparkle's run-time
+    setter writes, would hide every later `Info.plist` value).
 - The wrapper (`App/Sources/Updater`) uses `SPUUpdater` with a subclass of `SPUStandardUserDriver` that only
   replaces the error alert (PRD-R43), and an `SPUUpdaterDelegate` that
   returns `["beta"]` from `allowedChannels(for:)` only when the user opted in (PLT-R1101, PRD-R53), applies

@@ -149,7 +149,8 @@ final class UpdaterController: NSObject, UpdaterControlling {
         preferences = next
         guard let driver else { return }
         push(next, to: driver)
-        // Sparkle's documented call after a channel change, so the new channel is used without waiting a day.
+        // Sparkle's documented call after a channel change, so the new channel is used without waiting for the next
+        // scheduled check.
         if previous.channel != next.channel { driver.resetUpdateCycleAfterShortDelay() }
     }
 
@@ -238,7 +239,7 @@ extension UpdaterController: SPUUpdaterDelegate {
     /// Install on quit by default (PLT-R1105). The handler is taken, and run at once, only when the keyboard has
     /// been idle for 60 s with secure input off and the update is not critical. Otherwise this returns false:
     /// returning true stalls Sparkle's update cycle until the handler runs, which would disable "Check for
-    /// updates", stop the 24 h schedule and hide critical updates (PRD-R54) while the keyboard stays busy.
+    /// updates", stop the scheduled checks and hide critical updates (PRD-R54) while the keyboard stays busy.
     func updater(
         _ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem,
         immediateInstallationBlock immediateInstallHandler: @escaping () -> Void

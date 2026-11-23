@@ -10,7 +10,7 @@ import ShellCore
 
 /// Settings D19-D21 as the updater applies them to Sparkle.
 struct UpdatePreferences: Sendable, Hashable {
-    /// D19, `SPUUpdater.automaticallyChecksForUpdates` (daily check, PLT-R1105).
+    /// D19, `SPUUpdater.automaticallyChecksForUpdates` (check every 6 hours, PLT-R1105).
     var automaticallyCheck: Bool
     /// D20, `SPUUpdater.automaticallyDownloadsUpdates` (background download, install on quit, PRD-R50).
     var automaticallyInstall: Bool

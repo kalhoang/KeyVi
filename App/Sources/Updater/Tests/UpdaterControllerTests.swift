@@ -71,7 +71,7 @@ import Testing
         #expect(harness.controller.canCheckForUpdates)
     }
 
-    @Test("Shipped defaults: daily check and background install on (PRD-R50), without rewriting equal values")
+    @Test("Shipped defaults: 6-hour check and background install on (PRD-R50), without rewriting equal values")
     func shippedDefaults() throws {
         let harness = UpdaterHarness()
         harness.controller.start()
