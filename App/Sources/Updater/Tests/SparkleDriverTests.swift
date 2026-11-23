@@ -29,6 +29,26 @@ import Testing
         #expect(!driver.sessionInProgress)
     }
 
+    /// The factory builds its user driver only through `SparkleDriver.userDriver`, so this pins the wiring that route
+    /// E and PRD-R43 depend on (`SPUUpdater` does not expose its user driver). Each `#require` stops the test before
+    /// a missing value would make the driver fall back to a Sparkle window in the test run.
+    @Test("Route E, PRD-R43: the production user driver carries the controller's request and error handler")
+    func productionUserDriverCarriesTheRequestAndTheErrorHandler() throws {
+        let request = DirectInstallRequest()
+        var errors: [Int] = []
+        let userDriver = SparkleDriver.userDriver(
+            bundle: TestResources.bundle,
+            onError: { error, acknowledgement in
+                errors.append(error.code)
+                acknowledgement()
+            }, directInstall: request)
+        try #require(userDriver.directInstall === request, "the controller's own one-shot request")
+        let onError = try #require(userDriver.onError)
+        var acknowledged = 0
+        onError(NSError(domain: "SUSparkleErrorDomain", code: 2001)) { acknowledged += 1 }
+        #expect(errors == [2001] && acknowledged == 1, "the controller's handler, not Sparkle's alert")
+    }
+
     @Test("Route E: the armed request answers the prompt of a staged update with an install, without a window")
     func userDriverAnswersTheArmedPromptWithAnInstall() throws {
         let userDriver = FailureReportingUserDriver(hostBundle: TestResources.bundle, delegate: nil)

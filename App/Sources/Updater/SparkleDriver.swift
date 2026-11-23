@@ -44,11 +44,23 @@ enum SparkleDriver {
     /// Production factory for the app bundle. Sparkle keeps the user driver; the controller keeps the updater.
     static func factory(bundle: Bundle) -> UpdateDriverFactory {
         { delegate, onError, directInstall in
-            let userDriver = FailureReportingUserDriver(hostBundle: bundle, delegate: nil)
-            userDriver.onError = onError
-            userDriver.directInstall = directInstall
-            return SPUUpdater(hostBundle: bundle, applicationBundle: bundle, userDriver: userDriver, delegate: delegate)
+            SPUUpdater(
+                hostBundle: bundle, applicationBundle: bundle,
+                userDriver: userDriver(bundle: bundle, onError: onError, directInstall: directInstall),
+                delegate: delegate)
         }
+    }
+
+    /// The factory's user driver, built here only, so a test pins what route E and PRD-R43 need: `SPUUpdater` takes
+    /// its user driver at init and does not expose it (Sparkle 2.10.1).
+    @MainActor
+    static func userDriver(
+        bundle: Bundle, onError: @escaping UpdaterErrorHandler, directInstall: DirectInstallRequest
+    ) -> FailureReportingUserDriver {
+        let userDriver = FailureReportingUserDriver(hostBundle: bundle, delegate: nil)
+        userDriver.onError = onError
+        userDriver.directInstall = directInstall
+        return userDriver
     }
 }
 
