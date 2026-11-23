@@ -240,7 +240,7 @@ PLT-R201, PLT-R203, PLT-R204, PLT-R301, PLT-R303, PLT-R304, PLT-R305, PLT-R306, 
 | PLT-R1102 | EdDSA mandatory, HTTPS, verify before extraction | `App/Info.plist`, `Config/Sparkle.xcconfig`; unit evidence: UpdaterTests `BuiltBundleTests` (run by `ci.yml` macos-app) | U, R, V | W2-D; release track | **Pa** |
 | PLT-R1103 | EdDSA key custody on Pa's Mac | `scripts/publish-release` | M | release track; Pa | **Pa** |
 | PLT-R1104 | Semver short version, integer build | `project.yml`, release scripts | L, R | release track |  |
-| PLT-R1105 | 6-hour check (daily before 1.1.1, amended 2026-11-23), background download, install on quit, idle relaunch, install from the menu line of a waiting update | `UpdaterController`, `RelaunchGate`; unit evidence: UpdaterTests `RelaunchGateTests`, `UpdatePolicyTests` (run by `ci.yml` macos-app) | U, M | W2-D; Pa | **Pa** |
+| PLT-R1105 | 6-hour check (daily before 1.1.1, amended 2026-11-23), background download, install on quit, idle relaunch, install from the menu line of a waiting update | `UpdaterController`, `RelaunchGate`, `WaitingUpdate`, `DirectInstallRequest` (the menu line's direct install, route E, ADR 0011 item 5); unit evidence: UpdaterTests `RelaunchGateTests`, `UpdatePolicyTests`, `BuiltBundleTests` (the 6-hour interval in `Info.plist`), `WaitingUpdateTests`, `UpdaterDelegateTests`, `DirectInstallRequestTests` (run by `ci.yml` macos-app); the real-session check of the menu line is a 1.1.1 release gate | U, M | W2-D; Pa | **Pa** |
 | PLT-R1106 | Phased rollout, critical flag only for security | appcast scripts | R | release track |  |
 | PLT-R1107 | Rollback procedure | runbooks | M (drill) | docs/release tracks; Pa | **Pa** |
 | PLT-R1108 | Update tests before publication | self-hosted runner (13.5) | I, M | W2-E2; Pa | **Pa** |
@@ -324,16 +324,16 @@ evidence for engine requirements whose behaviour depends on the host (decision 0
 | PRD-R40 | Onboarding screens 1-8 | `OnboardingFlow`, `OnboardingWindowController`, `Onboarding` table | U, M | W1-G; Pa (moderated test) | **Pa** |
 | PRD-R41 | Closing before permission: warning-badge icon, resume | `OnboardingFlow`, `StatusLine`, `StatusPresentation` | U, M | W1-G; W17-A |  |
 | PRD-R42 | Not shown again; permission-lost variant, also shown once when the grant is lost while the app runs, without taking the focus (15/11/2026) | `OnboardingFlow`, `AppEnvironment.showPermissionScreenIfLost` | U, M (pa-retest item 33) | W1-G; W17-A |  |
-| PRD-R43 | Error states: what, which, one action | `StatusLine`, `Status` table | U, M | W1-G |  |
+| PRD-R43 | Error states: what, which, one action | `StatusLine`, `Status` table; the two update rows of 1.1.1 rank below every other line (`UpdateStatus`); unit evidence `StatusLineTests` | U, M | W1-G |  |
 | PRD-R44 | Fail open when permission missing or tap down | `KeyPipeline`, `InputHostController` | P, I | W1-F2; W2-E2 |  |
 | PRD-R45 | Diagnostics allowed fields only | `DiagnosticsReport` | U | W1-A |  |
 | PRD-R46 | Content-free health log; trace the only content artefact | `HealthEventLog`, `CaptureController` | U | W1-A |  |
 | PRD-R47 | Bug report sheet | `BugReportComposer`, `BugReportController` | U, M | W1-G, W2-C |  |
 | PRD-R48 | Clipboard written only on a button the user clicks (report flow, donation `Sao chép`), stated before writing | `BugReportController`, `SettingsWindowModel.copyToClipboard` | U, M (`DiagnosticsCatalogTests`) | W2-C, W12-S |  |
 | PRD-R49 | Works without GitHub; practice field button | `BugReportController` | M | W2-C |  |
-| PRD-R50 | Sparkle standard driver configuration; 6-hour checks and the waiting-update line (1.1.1, amended 2026-11-23) | `UpdaterController` | U, M | W2-D; Pa | **Pa** |
+| PRD-R50 | Sparkle standard driver configuration; 6-hour checks and the waiting-update line (1.1.1, amended 2026-11-23) | `UpdaterController`, `WaitingUpdate`, `UpdateStatus`; unit evidence: UpdaterTests `BuiltBundleTests`, `UpdaterDelegateTests` (run by `ci.yml` macos-app) | U, M | W2-D; Pa | **Pa** |
 | PRD-R51 | Release notes in interface language | appcast, release scripts | M | release track; W2-D |  |
-| PRD-R52 | After update: everything intact; the 24-hour "updated" line (1.1.1, amended 2026-11-23) | `SettingsStore`, 13.5 update tests | I, M | W2-E2; Pa; W1-B (legacy folder move) | **Pa** |
+| PRD-R52 | After update: everything intact; the 24-hour "updated" line (1.1.1, amended 2026-11-23) | `SettingsStore`, 13.5 update tests, `UpdatedNotice` (unit evidence `UpdatedNoticeTests`) | U, I, M | W2-E2; Pa; W1-B (legacy folder move) | **Pa** |
 | PRD-R53 | Channel switch without downgrade | `UpdaterController`, About pane | U, M | W2-D, W2-B |  |
 | PRD-R54 | Critical updates shown immediately, dismissible | appcast | R | release track |  |
 | PRD-R55 | No Sparkle system profiling | `App/Info.plist` `SUEnableSystemProfiling` | L | skeleton (done) |  |

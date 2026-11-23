@@ -4,7 +4,7 @@ Owner: the maintainer. Specification: QA-R38 step 1, QA-R54, SECURITY.md.
 
 Purpose: stop further automatic installs of a bad release as fast as possible. This is the first action for a confirmed P0, within 1 hour. It is also the only P0 action available while Pa is unavailable (QA-R54).
 
-What it does and does not do: it stops new automatic installs after the next update check (daily). It does not remove the app from machines that already installed it, and Sparkle does not downgrade them. Follow [rollback](rollback.md) afterwards.
+What it does and does not do: it stops new automatic installs after the next update check (every 6 hours from 1.1.1, daily on earlier versions) on the Macs that had not downloaded the release yet. A Mac that already downloaded it still installs it, at quit or from the menu line, because no update check reads the appcast while an update waits; it finds the replacement build at the first check after that install (within 6 hours from 1.1.1). It does not remove the app from machines that already installed it, and Sparkle does not downgrade them. Follow [rollback](rollback.md) afterwards.
 
 ## Fast path (a few minutes)
 
