@@ -8,6 +8,16 @@ Mỗi phiên bản ghi đầy đủ các thay đổi ở đây. Cửa sổ cập
 
 ## [Unreleased]
 
+### Thay đổi
+
+- KeyVi nay kiểm tra cập nhật mỗi 6 giờ thay vì mỗi ngày một lần, ở cả kênh ổn định lẫn kênh beta.
+- Khi một bản cập nhật đã tải xong và đang chờ bạn thoát KeyVi để cài, menu nay cho biết; chọn "Cài ngay và mở lại" để cài ngay.
+- Trong 24 giờ sau khi cập nhật, menu cho biết bạn đang dùng bản nào, kèm liên kết xem có gì mới.
+
+### Sửa lỗi
+
+- Nhật ký chẩn đoán nay ghi đúng kênh cập nhật bạn chọn khi KeyVi khởi động; trước đây luôn ghi "stable".
+
 ## [1.1.0-beta.2] - 2026-11-23
 
 ### Sửa lỗi

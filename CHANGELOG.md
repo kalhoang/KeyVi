@@ -10,6 +10,16 @@ Release headings use the form `## [X.Y.Z] - YYYY-MM-DD` for stable releases and 
 
 ## [Unreleased]
 
+### Changed
+
+- KeyVi now checks for updates every 6 hours instead of once a day, on both the stable and the beta channel.
+- When an update has been downloaded and waits for you to quit KeyVi, the menu now says so; choose "Install now and reopen" to install it right away.
+- For 24 hours after an update, the menu shows which version you now have, with a link to what is new.
+
+### Fixed
+
+- The diagnostics log now records the update channel you chose when KeyVi starts; it always said "stable" before.
+
 ## [1.1.0-beta.2] - 2026-11-23
 
 ### Fixed
