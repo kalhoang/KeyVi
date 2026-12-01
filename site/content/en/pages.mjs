@@ -246,7 +246,7 @@ export const donate = {
 export const privacy = {
   h1: "Privacy",
   lede: "The principle: what you type never leaves your Mac and is never written to disk, except in one case you start yourself (a typing trace for a bug report, described below). The only automatic network traffic is the update check.",
-  updated: "Last updated: 17 Nov 2026. This page is kept with the source code; any new network connection must be added here before it ships.",
+  updated: "Last updated: 2 Dec 2026. This page is kept with the source code; any new network connection must be added here before it ships.",
   // The "This website" analytics line: `off` when site/config.json has no analytics, `umami` when it configures the
   // self-hosted Umami (Q7, ADR 0602 amendment). {{analyticsOrigin}} is the configured script origin.
   // Where the page's files come from; the Umami variant excepts the script the analytics line discloses.
@@ -274,7 +274,7 @@ export const privacy = {
 <tbody>
 <tr><th scope="row">Settings, per-app rules, per-app Vietnamese/English memory, macros</th><td><code>~/Library/Application Support/{{AppName}}/</code></td><td>Only the choices you made yourself. The folder is readable only by you. Macros are text you wrote and may contain private text.</td></tr>
 <tr><th scope="row">Settings backups</th><td><code>~/Library/Application Support/{{AppName}}/backups/</code></td><td>The newest 5 are kept so a damaged file can be recovered.</td></tr>
-<tr><th scope="row">App health log</th><td><code>~/Library/Logs/{{AppName}}/</code></td><td>Content-free events only (key class, result codes, timings). At most 5 files of 1 MB, kept 14 days.</td></tr>
+<tr><th scope="row">App health log</th><td><code>~/Library/Logs/{{AppName}}/</code></td><td>Content-free events only (key class, the identifier of the app in use, the type of the focused element, result codes, timings). At most 5 files of 1 MB, kept 14 days.</td></tr>
 <tr><th scope="row">Typing trace (only when you press start)</th><td><code>~/Library/Logs/{{AppName}}/captures/</code></td><td>See the section below. Deleted after 24 hours and excluded from Time Machine backups.</td></tr>
 <tr><th scope="row">Update state (Sparkle)</th><td><code>~/Library/Preferences/{{bundleId}}.plist</code> and <code>~/Library/Caches/{{bundleId}}/</code></td><td>Managed by the system by default.</td></tr>
 </tbody></table></div>

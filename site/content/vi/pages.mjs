@@ -257,7 +257,7 @@ export const donate = {
 export const privacy = {
   h1: "Riêng tư",
   lede: "Nguyên tắc: nội dung bạn gõ không rời khỏi máy và không được ghi xuống ổ đĩa, trừ một trường hợp do chính bạn bắt đầu (bản ghi thao tác gõ để báo lỗi, mô tả bên dưới). Lưu lượng mạng tự động duy nhất của ứng dụng là kiểm tra cập nhật.",
-  updated: "Cập nhật lần cuối: 17/11/2026. Trang này được lưu cùng mã nguồn; mọi điểm kết nối mạng mới phải được ghi vào đây trước khi phát hành.",
+  updated: "Cập nhật lần cuối: 02/12/2026. Trang này được lưu cùng mã nguồn; mọi điểm kết nối mạng mới phải được ghi vào đây trước khi phát hành.",
   // The "Trang web" analytics line: `off` when site/config.json has no analytics, `umami` when it configures the
   // self-hosted Umami (Q7, ADR 0602 amendment). {{analyticsOrigin}} is the configured script origin.
   // Where the page's files come from; the Umami variant excepts the script the analytics line discloses.
@@ -285,7 +285,7 @@ export const privacy = {
 <tbody>
 <tr><th scope="row">Cài đặt, quy tắc theo ứng dụng, chế độ Việt/Anh theo ứng dụng, viết tắt</th><td><code>~/Library/Application Support/{{AppName}}/</code></td><td>Chỉ lưu những lựa chọn bạn tự đặt. Thư mục chỉ mình bạn đọc được. Danh sách viết tắt là nội dung do bạn viết, có thể chứa chữ riêng tư.</td></tr>
 <tr><th scope="row">Bản sao lưu cài đặt</th><td><code>~/Library/Application Support/{{AppName}}/backups/</code></td><td>Giữ 5 bản gần nhất để khôi phục khi file bị hỏng.</td></tr>
-<tr><th scope="row">Nhật ký sức khỏe ứng dụng</th><td><code>~/Library/Logs/{{AppName}}/</code></td><td>Chỉ có sự kiện không chứa nội dung (loại phím, mã kết quả, thời gian). Tối đa 5 file, mỗi file 1 MB, giữ 14 ngày.</td></tr>
+<tr><th scope="row">Nhật ký sức khỏe ứng dụng</th><td><code>~/Library/Logs/{{AppName}}/</code></td><td>Chỉ có sự kiện không chứa nội dung (loại phím, mã định danh của ứng dụng đang dùng, loại ô nhập, mã kết quả, thời gian). Tối đa 5 file, mỗi file 1 MB, giữ 14 ngày.</td></tr>
 <tr><th scope="row">Bản ghi thao tác gõ (chỉ khi bạn bấm bắt đầu)</th><td><code>~/Library/Logs/{{AppName}}/captures/</code></td><td>Xem mục bên dưới. Tự xóa sau 24 giờ, không nằm trong bản sao lưu Time Machine.</td></tr>
 <tr><th scope="row">Trạng thái cập nhật (Sparkle)</th><td><code>~/Library/Preferences/{{bundleId}}.plist</code> và <code>~/Library/Caches/{{bundleId}}/</code></td><td>Do hệ thống quản lý theo mặc định.</td></tr>
 </tbody></table></div>
