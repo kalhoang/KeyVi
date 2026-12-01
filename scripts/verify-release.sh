@@ -9,6 +9,8 @@
 #     signature of the team, a secure timestamp, the hardened runtime flag and no entitlements: the notary
 #     service rejects ad-hoc nested code, and codesign --verify --deep --strict accepts it (PLT-R750, PLT-R908)
 #   - bundle ID equals APP_BUNDLE_ID_RELEASE; universal binary (arm64 + x86_64)
+#   - the updater identity key AppReleaseBundleIdentifier is present and equals the bundle ID: the updater refuses to
+#     start in any build where the two differ, so a release without it would never receive another update (PLT-R753)
 #   - designated requirement equals the expected default requirement for bundle ID + team, and equals
 #     the previous release's requirement when given (a change makes macOS re-ask permissions)
 #   - Sparkle EdDSA public key (SUPublicEDKey, from SPARKLE_PUBLIC_ED_KEY in Config/Sparkle.xcconfig)
@@ -202,6 +204,17 @@ check_nested_code() {
 
 check_bundle_id() { [[ "$(info_value CFBundleIdentifier)" == "$APP_BUNDLE_ID_RELEASE" ]]; }
 
+check_release_identity() {
+  # PLT-R753: UpdaterConfiguration.refusal starts Sparkle only when this key equals CFBundleIdentifier.
+  local bundle release
+  bundle="$(info_value CFBundleIdentifier || true)"
+  release="$(info_value AppReleaseBundleIdentifier || true)"
+  if [[ -z "$release" || "$release" != "$bundle" ]]; then
+    log "  AppReleaseBundleIdentifier is '${release:-missing}', the bundle ID is '$bundle': the updater would never start"
+    return 1
+  fi
+}
+
 check_sparkle_key() {
   # Base64 of a 32-byte Ed25519 public key, as printed by Sparkle's generate_keys (ADR 0304 runbook note).
   local key
@@ -277,6 +290,7 @@ check "hardened runtime flag" check_runtime
 check "no entitlements" check_entitlements
 check "nested code signed with Developer ID (team, secure timestamp, hardened runtime, no entitlements)" check_nested_code
 check "bundle ID $APP_BUNDLE_ID_RELEASE" check_bundle_id
+check "updater release identity (AppReleaseBundleIdentifier, PLT-R753)" check_release_identity
 check "Sparkle public EdDSA key (SUPublicEDKey)" check_sparkle_key
 check "universal binary (arm64 + x86_64)" check_universal
 check "designated requirement equals the expected requirement" check_dr_expected
