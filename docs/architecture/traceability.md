@@ -3,7 +3,7 @@
 One row per requirement of `spec/02-platform.md` (PLT-R), `spec/03-product.md` (PRD-R),
 `spec/04-quality-release.md` (QA-R) and `spec/05-clean-room.md` (CLR-R): the owning module or file, how it is
 verified, and the workstream that implements it ([workstreams.md](workstreams.md)). Engine requirements
-(ENG-R) are traced by the engine track. Generated on 2026-11-13 and checked against the spec: 340 rows (349 with PLT-R397A, PLT-R397B, PLT-R357, PLT-R914, PLT-R423, PLT-R424, QA-R68, PRD-R78 and PRD-R79 of 2026-11-15; planned rows of 2026-11-18 for the typo correction of 1.1.0: PRD-R4A, PRD-R80, PRD-R81 and the host halves of ENG-R1117 to ENG-R1119),
+(ENG-R) are traced by the engine track. Generated on 2026-11-13 and checked against the spec: 340 rows (349 with PLT-R397A, PLT-R397B, PLT-R357, PLT-R914, PLT-R423, PLT-R424, QA-R68, PRD-R78 and PRD-R79 of 2026-11-15; planned rows of 2026-11-18 for the typo correction of 1.1.0: PRD-R4A, PRD-R80, PRD-R81 and the host halves of ENG-R1117 to ENG-R1119; PLT-R753 of 2026-12-02),
 no requirement missing, none duplicated.
 
 ## Legend
@@ -201,6 +201,7 @@ PLT-R201, PLT-R203, PLT-R204, PLT-R301, PLT-R303, PLT-R304, PLT-R305, PLT-R306, 
 | PLT-R750 | Developer ID signing, hardened runtime, notarized | `Config/Signing.xcconfig`, `Config/Release.xcconfig`, release scripts | R, M | release track; Pa (credentials) | **Pa** |
 | PLT-R751 | Dev builds use .dev bundle ID and Apple Development | `Config/Debug.xcconfig` | L | skeleton (done) |  |
 | PLT-R752 | Updates in place keep identity and trust | Sparkle, release scripts | R, M (13.5) | W2-D; release track; Pa | **Pa** |
+| PLT-R753 | A build whose bundle ID is not the release bundle ID never starts the updater nor contacts the appcast (02/12/2026) | `UpdaterConfiguration.refusal` (`UpdaterRefusal.developmentIdentity`), `UpdaterController.start`, `App/Info.plist` (`AppReleaseBundleIdentifier` = `APP_BUNDLE_ID_RELEASE` of `Config/Brand.xcconfig`); unit evidence: UpdaterTests `UpdaterConfigurationTests`, `UpdaterStartTests` and `BuiltBundleTests` (run by `ci.yml` macos-app) | U | fix/dev-build-no-updater |  |
 | PLT-R760 | MDM / PPPC documentation | `docs/support/managed-macs.md` | D, V | docs track (done; macOS 27 DDM note VERIFY) |  |
 | PLT-R801 | Lock-free histograms | `Diagnostics/Metrics.swift` (log2 buckets plus gate-aligned sub-buckets for T2 and T3, `PlatformMetrics.reset()`); echo round trip recorded by `EchoTracker(roundTrip:)` into `metrics.echoRoundTrip` | U (`MetricsPrecisionTests`, `HotPathAllocationTests`, `echoedJobsRecordTheRoundTrip`) | W1-A; W3-A |  |
 | PLT-R802 | Signposts around callback, job, AX | `PlatformSignposts`, emitted by `KeyPipeline.handle` (tap callback), `WorkerCore.process` (injection job), `InstrumentedFieldAccess` (worker AX calls) and `FocusCore.timed` (focus AX calls) | U (HostRig `signpostsReachTheTapCallback_PLT_R802`), I, M (Instruments) | W1-A |  |
