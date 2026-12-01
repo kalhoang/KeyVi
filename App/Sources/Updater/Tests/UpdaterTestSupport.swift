@@ -56,17 +56,22 @@ enum UpdaterFixtures {
     /// 32 bytes, the length of an ed25519 public key.
     static let publicKey = Data(repeating: 7, count: 32).base64EncodedString()
 
+    /// The release bundle ID of the fixture app; the fixture runs as the release build unless a test says otherwise.
+    static let releaseBundleIdentifier = "test.fixture.app"
+
     static func info(
         feedURL: String? = "https://\(siteHost)/appcast.xml", publicKey: String? = publicKey,
-        systemProfiling: Bool = false
+        systemProfiling: Bool = false, bundleIdentifier: String = releaseBundleIdentifier,
+        releaseBundleIdentifier: String? = releaseBundleIdentifier
     ) -> [String: Any] {
         var info: [String: Any] = [
             Brand.InfoKey.displayName: appName, Brand.InfoKey.slug: "fixture", Brand.InfoKey.siteHost: siteHost,
-            Brand.InfoKey.bundleIdentifier: "test.fixture.app", Brand.InfoKey.version: version,
+            Brand.InfoKey.bundleIdentifier: bundleIdentifier, Brand.InfoKey.version: version,
             Brand.InfoKey.build: "42", UpdaterConfiguration.InfoKey.systemProfiling: systemProfiling,
         ]
         info[UpdaterConfiguration.InfoKey.feedURL] = feedURL
         info[UpdaterConfiguration.InfoKey.publicEDKey] = publicKey
+        info[UpdaterConfiguration.InfoKey.releaseBundleIdentifier] = releaseBundleIdentifier
         return info
     }
 

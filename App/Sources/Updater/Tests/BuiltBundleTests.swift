@@ -44,9 +44,17 @@ import Testing
         #expect(info["SUVerifyUpdateBeforeExtraction"] as? Bool == true)
     }
 
+    /// The built app's Info.plist as the release build would carry it: same keys, release bundle ID.
+    static func asRelease(_ info: [String: Any]) throws -> [String: Any] {
+        var release = info
+        release[Brand.InfoKey.bundleIdentifier] = try #require(
+            info[UpdaterConfiguration.InfoKey.releaseBundleIdentifier] as? String)
+        return release
+    }
+
     @Test("PLT-R1102: SUPublicEDKey is present; until Pa fills it, it is empty and the updater refuses to start")
     func publicKeyPlaceholderOrValid() throws {
-        let info = try Self.info()
+        let info = try Self.asRelease(try Self.info())
         let key = try #require(info[UpdaterConfiguration.InfoKey.publicEDKey] as? String)
         #expect(!key.hasPrefix("$("))
         if key.isEmpty {
@@ -54,6 +62,25 @@ import Testing
         } else {
             #expect(UpdaterConfiguration.isEd25519PublicKey(key))
             #expect(UpdaterConfiguration.refusal(info: info) == nil)
+        }
+    }
+
+    @Test("PLT-R753: AppReleaseBundleIdentifier is expanded from Config/Brand.xcconfig")
+    func releaseBundleIdentifierFromBrand() throws {
+        let info = try Self.info()
+        let release = try #require(info[UpdaterConfiguration.InfoKey.releaseBundleIdentifier] as? String)
+        #expect(!release.isEmpty && !release.contains("$("))
+    }
+
+    @Test("PLT-R753, PLT-R751: the built bundle starts the updater only when it carries the release bundle ID")
+    func updaterFollowsTheIdentity() throws {
+        let info = try Self.info()
+        let identifier = try #require(info[Brand.InfoKey.bundleIdentifier] as? String)
+        let release = try #require(info[UpdaterConfiguration.InfoKey.releaseBundleIdentifier] as? String)
+        if identifier == release {
+            #expect(UpdaterConfiguration.refusal(info: info) == nil)
+        } else {
+            #expect(UpdaterConfiguration.refusal(info: info) == .developmentIdentity)
         }
     }
 
