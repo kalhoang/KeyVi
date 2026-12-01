@@ -7,7 +7,8 @@
 // Release-like code generation, so T2 to T6 measure what ships (PLT-R821), with the development bundle ID and the
 // stable Apple Development identity the runner's TCC grants are tied to (PLT-R751, QA-R12). INTEGRATION_HOOKS
 // compiles App/Sources/IntegrationHooks; Release.xcconfig never sets it and scripts/verify-release.sh fails a
-// release app that carries the hooks' marker.
+// release app that carries the hooks' marker. PLT-R753: with the development bundle ID the updater never starts, so
+// the test build can no longer replace itself with a published release in the middle of a run.
 APP_BUNDLE_ID = $(APP_BUNDLE_ID_DEV)
 CODE_SIGN_IDENTITY = $(CODE_SIGN_IDENTITY_DEV)
 SWIFT_ACTIVE_COMPILATION_CONDITIONS = INTEGRATION_HOOKS
