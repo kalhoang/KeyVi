@@ -117,6 +117,94 @@ struct HostStateLogTests {
         }
     }
 
+    /// A non-text element in an app without a rule, as a Finder file list: the defaults block it too.
+    static func focusList(_ rig: HostRig, pid: Int32, bundle: String) {
+        rig.processes.add(FakeProcessIdentityProvider.process(pid: pid, bundle: bundle))
+        rig.ax.focus(
+            pid: pid,
+            attributes: FocusAttributes(
+                role: "AXList", subrole: nil, identifier: nil, domClasses: [], editable: false, ancestorRoles: [],
+                documentURL: nil, windowTitle: nil),
+            notify: nil)
+        rig.workspace.send(.applicationActivated(pid: pid))
+        rig.settle()
+    }
+
+    static func focusWordElement(_ rig: HostRig, role: String, element: UInt16) {
+        rig.ax.focus(
+            pid: wordPID,
+            attributes: FocusAttributes(
+                role: role, subrole: nil, identifier: nil, domClasses: [], editable: false, ancestorRoles: [],
+                documentURL: nil, windowTitle: nil),
+            notify: .focusedElementChanged, element: element)
+        rig.settle()
+    }
+
+    /// Cmd+Tab from a paused Finder window into a paused Word: the state does not change, but the log must name
+    /// Word and the role it reported, not keep blaming Finder (PLT-R1206 amendment of 02/12/2026).
+    @Test func aPauseThatMovesToAnotherAppNamesTheNewOwner() async throws {
+        let rig = HostRig()
+        await rig.start()
+        defer { rig.stop() }
+        Self.focusList(rig, pid: 7_001, bundle: "com.apple.finder")
+        #expect(rig.controller.state == .paused(.noTextFocus))
+        let before = Self.hostStateLines(rig).count
+        Self.focusWord(rig)
+        #expect(rig.controller.state == .paused(.noTextFocus))
+        let lines = Self.hostStateLines(rig)
+        #expect(lines.count == before + 1, "one line for the new owner")
+        let last = try #require(lines.last)
+        #expect(last.from == .paused(.noTextFocus) && last.to == .paused(.noTextFocus))
+        #expect(
+            last.context
+                == HostStateContext(
+                    bundle: BundleKey(rawValue: Self.word),
+                    textFocus: TextFocusFacts(
+                        axAvailability: .available, role: "AXGroup", subrole: nil, editable: false,
+                        requireTextFocus: .whenKnown, rule: RuleID(rawValue: "office.microsoft.documents"))))
+    }
+
+    /// A role change inside the paused app is logged once; the same facts again, or a refresh that changes
+    /// nothing, add no line.
+    @Test func aRoleChangeWhilePausedIsLoggedOnce() async throws {
+        let rig = HostRig()
+        await rig.start()
+        defer { rig.stop() }
+        Self.focusWord(rig)
+        let before = Self.hostStateLines(rig).count
+        Self.focusWordElement(rig, role: "AXLayoutArea", element: 2)
+        #expect(rig.controller.state == .paused(.noTextFocus))
+        let lines = Self.hostStateLines(rig)
+        #expect(lines.count == before + 1)
+        let last = try #require(lines.last)
+        #expect(last.from == .paused(.noTextFocus) && last.to == .paused(.noTextFocus))
+        #expect(last.context.textFocus?.role == "AXLayoutArea")
+        #expect(last.context.bundle == BundleKey(rawValue: Self.word))
+        Self.focusWordElement(rig, role: "AXLayoutArea", element: 3)
+        rig.settle()
+        #expect(Self.hostStateLines(rig).count == before + 1, "the same facts write no second line")
+    }
+
+    /// Back to text after a logged role change: the line out of the pause is the usual state change.
+    @Test func leavingThePauseAfterARoleChangeIsAStateChange() async throws {
+        let rig = HostRig()
+        await rig.start()
+        defer { rig.stop() }
+        Self.focusWord(rig)
+        Self.focusWordElement(rig, role: "AXLayoutArea", element: 2)
+        rig.ax.focus(
+            pid: Self.wordPID,
+            attributes: FocusAttributes(
+                role: "AXTextArea", subrole: nil, identifier: nil, domClasses: [], editable: true, ancestorRoles: [],
+                documentURL: nil, windowTitle: nil),
+            notify: .focusedElementChanged, element: 4)
+        rig.settle()
+        #expect(rig.controller.state == .ready(.vietnamese))
+        let last = try #require(Self.hostStateLines(rig).last)
+        #expect(last.from == .paused(.noTextFocus) && last.to == .readyVietnamese)
+        #expect(last.context == HostStateContext(bundle: BundleKey(rawValue: Self.word)))
+    }
+
     @Test func anUnknownOwnerGivesNoBundleField() {
         var focus = PipelineFixtures.focus(
             field: FieldContext(

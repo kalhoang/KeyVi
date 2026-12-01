@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // The metadata of a `host.state` line from the focus snapshot the main thread resolved the state from (PLT-R1206
-// amendment of 02/12/2026). Built on the main thread when the state changes, never on the tap (PLT-R304, PLT-R305).
+// amendment of 02/12/2026). Built on the main thread when the state changes or a pause for no text focus moves to
+// another owner or element, never on the tap (PLT-R304, PLT-R305).
 
 internal import AppModel
 internal import Diagnostics
