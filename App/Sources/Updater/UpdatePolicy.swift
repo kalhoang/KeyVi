@@ -125,15 +125,21 @@ enum UpdaterRefusal: Int, Sendable, Hashable, Error, CaseIterable {
     case publicKey = -2
     /// `SUEnableSystemProfiling` is on (PRD-R55).
     case systemProfiling = -3
+    /// `CFBundleIdentifier` is not the release bundle ID `AppReleaseBundleIdentifier` (PLT-R753): a development or
+    /// test build (PLT-R751) would see every published release as newer and replace itself with the release app.
+    case developmentIdentity = -4
 }
 
-/// Start-up check of the Sparkle keys in the app's Info.plist. A Debug build without the EdDSA key (the key is
-/// filled by Pa, ADR 0304 runbook note) therefore never contacts the appcast.
+/// Start-up check of the app's identity and of the Sparkle keys in its Info.plist. Every configuration carries the
+/// production feed and the real EdDSA key (Config/Sparkle.xcconfig), so the identity is what keeps a Debug or
+/// Integration build (bundle ID `APP_BUNDLE_ID_DEV`, PLT-R751) from ever contacting the appcast (PLT-R753).
 enum UpdaterConfiguration {
     enum InfoKey {
         static let feedURL = "SUFeedURL"
         static let publicEDKey = "SUPublicEDKey"
         static let systemProfiling = "SUEnableSystemProfiling"
+        /// `$(APP_BUNDLE_ID_RELEASE)` from Config/Brand.xcconfig, the same in every configuration (PLT-R753).
+        static let releaseBundleIdentifier = "AppReleaseBundleIdentifier"
     }
 
     static let ed25519PublicKeyLength = 32
@@ -147,8 +153,10 @@ enum UpdaterConfiguration {
         return components.url
     }
 
-    /// nil when Sparkle may start; otherwise the first problem found.
+    /// nil when Sparkle may start; otherwise the first problem found. The identity comes first: a development
+    /// build reports it whatever its Sparkle keys say (PLT-R753).
     static func refusal(info: [String: Any]) -> UpdaterRefusal? {
+        guard isReleaseIdentity(info) else { return .developmentIdentity }
         guard let siteHost = info[Brand.InfoKey.siteHost] as? String, !siteHost.isEmpty,
             let feed = info[InfoKey.feedURL] as? String, let expected = expectedFeedURL(siteHost: siteHost),
             URL(string: feed) == expected
@@ -156,6 +164,15 @@ enum UpdaterConfiguration {
         guard isEd25519PublicKey(info[InfoKey.publicEDKey] as? String) else { return .publicKey }
         if (info[InfoKey.systemProfiling] as? Bool) == true { return .systemProfiling }
         return nil
+    }
+
+    /// PLT-R753: `CFBundleIdentifier` equals the release bundle ID the build wrote into the bundle. A missing,
+    /// empty or unexpanded release ID fails closed.
+    static func isReleaseIdentity(_ info: [String: Any]) -> Bool {
+        guard let release = info[InfoKey.releaseBundleIdentifier] as? String, !release.isEmpty,
+            !release.contains("$("), let identifier = info[Brand.InfoKey.bundleIdentifier] as? String
+        else { return false }
+        return identifier == release
     }
 
     static func isEd25519PublicKey(_ value: String?) -> Bool {
