@@ -202,7 +202,9 @@ swift run --package-path Packages/AppCore -c release compat-harness bench --runs
   on; in the VM run `20261118T221229Z-integration` it found the published 1.0.0 at launch, installed it and
   relaunched as the release app, so every later scenario failed. The app pushes the stored values to Sparkle before
   Sparkle starts (PLT-R1101); the forced check of the egress test is user-initiated and still runs
-  ([integration-suite.md](../runbooks/integration-suite.md) section 10.10). The restore after the run starts the
+  ([integration-suite.md](../runbooks/integration-suite.md) section 10.10). Since 2026-12-02 (PLT-R753) the test
+  build, with the development bundle ID, never starts Sparkle at all, so the forced check answers `unavailable`;
+  the switches stay off as a second guard. The restore after the run starts the
   test build again only when it was running before the first apply, because the restored files may turn both
   switches on.
 - Amended 2026-11-19, scenario schema: an optional top-level `focusShortcuts` lists chords of the scenario's `keys`

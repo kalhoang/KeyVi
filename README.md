@@ -81,6 +81,8 @@ xcodebuild -project App.xcodeproj -scheme App -configuration Debug build
 scripts/lint.sh
 ```
 
+A Debug build uses a separate development bundle ID with its own permissions, and it never checks for updates (PLT-R751, PLT-R753): it stays the build you made. Install a release to receive updates.
+
 All layers, the coverage targets and the contribution rules are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Repository map

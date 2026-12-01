@@ -82,7 +82,9 @@ These steps change system settings, so they are Pa's to do on the runner machine
 9. Before the test build's first start, turn its automatic update check and install (D19, D20) off in its
    settings file: the test build carries the production feed, and on factory defaults Sparkle checks at that very
    start and, with D20 on, installs the published release on quit, which turning the switches off in the About pane
-   during the start does not cancel (section 10.10). When
+   during the start does not cancel (section 10.10). Since PLT-R753 (02/12/2026) the test build never starts its
+   updater, because its bundle ID is `APP_BUNDLE_ID_DEV`; the switches stay off as a second guard for builds made
+   before that change. When
    `~/Library/Application Support/<APP_DISPLAY_NAME>/settings.json` does not exist yet, write it with
    `{"schemaVersion":1,"settings":{"automaticallyCheckForUpdates":false,"automaticallyInstallUpdates":false}}`
    (the seed of `scripts/vm/guest/integration-guest.sh` without its onboarding state); when it does, quit the test
@@ -144,6 +146,11 @@ The console prints one line per scenario (`pass`, `fail` or `needsHuman`, durati
 metric (`C1.cpuPercent 0.120, gate 0.300, baseline 0.300 (placeholder): ok`).
 
 ## 5. Egress test (13.7), before every release
+
+The steps below are for a physical runner with the hooks build. Since PLT-R753 (02/12/2026) the hooks build, whose
+bundle ID is `APP_BUNDLE_ID_DEV`, never starts its updater: the forced check through the hooks answers `unavailable`
+and Check for Updates stays disabled, so these steps only sample a build that makes no update check. The egress test
+of an update check and an install needs a build with the release bundle ID.
 
 1. Phase `local`: serve a local appcast on the loopback server, point the test build's feed at it (VERIFY the
    mechanism with Sparkle 2: `defaults write <APP_BUNDLE_ID_DEV> SUFeedURL http://127.0.0.1:8000/appcast.xml`, or a
@@ -834,7 +841,9 @@ schedules no check. Forced checks keep working: the egress test's `checkForUpdat
 `UpdaterController.checkForUpdates()`, which calls Sparkle's user-initiated `checkForUpdates()` (lines 133 to 136);
 Sparkle runs it whatever D19 and D20 say, and shows its update window instead of installing silently. Safe mode
 (PLT-R1009) reads no files, so a test build that starts in safe mode still has both switches on; a guard in the
-product for development builds is not part of this change.
+product for development builds is not part of this change. That guard came on 02/12/2026 as PLT-R753: a build whose
+bundle ID is not the release bundle ID never starts Sparkle (`UpdaterRefusal.developmentIdentity`), whatever its
+settings and in safe mode too.
 
 Proof, with the VM rules of this section: the full suite (section 10.9 step 1) must keep the test build's bundle ID
 from the first scenario to the last: no `no application with bundle id` reason in `tests.log`; in

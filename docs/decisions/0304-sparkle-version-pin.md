@@ -25,6 +25,9 @@
   otherwise it returns false, because returning true stalls Sparkle's update cycle (no manual or scheduled
   checks, no critical-update window) until the handler runs, and Sparkle then installs at quit without
   relaunching (PLT-R1105, PRD-R54).
+- Amended 2026-12-02 (PLT-R753): Sparkle starts only in the build whose `CFBundleIdentifier` equals
+  `AppReleaseBundleIdentifier` (`$(APP_BUNDLE_ID_RELEASE)` of `Config/Brand.xcconfig`); Debug and Integration builds,
+  which carry the same feed and key, refuse with `UpdaterRefusal.developmentIdentity` and never contact the appcast.
 - Upgrades of the pin are decision-record changes with the release notes reviewed for installer and
   signature changes; Dependabot proposes them (QA-R24).
 
