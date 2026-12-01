@@ -33,7 +33,8 @@ public struct TextFocusFacts: Sendable, Hashable {
     /// What AX said about the element being editable; nil when it said nothing.
     public var editable: Bool?
     public var requireTextFocus: RequireTextFocus
-    /// The rule that set `requireTextFocus`; nil when the defaults applied.
+    /// The winning rule of the decision (its action is applied over the defaults, so it may not be the one that set
+    /// `requireTextFocus`); nil when no rule matched.
     public var rule: RuleID?
 
     public init(
