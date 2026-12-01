@@ -81,6 +81,8 @@ xcodebuild -project App.xcodeproj -scheme App -configuration Debug build
 scripts/lint.sh
 ```
 
+Bản build Debug dùng một bundle ID riêng cho nhà phát triển, có quyền riêng, và không bao giờ kiểm tra cập nhật (PLT-R751, PLT-R753): nó giữ nguyên bản bạn đã build. Muốn nhận bản cập nhật, hãy cài bản phát hành.
+
 Toàn bộ các lớp kiểm thử, mức độ bao phủ và quy tắc đóng góp nằm trong [CONTRIBUTING.md](CONTRIBUTING.md) (viết bằng tiếng Anh).
 
 ## Giấy phép và nguồn gốc mã
