@@ -20,10 +20,10 @@ extension LogEvent {
         case .health(let event):
             RenderedLogEvent(
                 category: event.kind.logCategory, code: "health." + event.kind.rawValue, fields: event.logFields)
-        case .hostState(let from, let to):
+        case .hostState(let from, let to, let context):
             RenderedLogEvent(
                 category: .lifecycle, code: "host.state",
-                fields: ["from": .string(from.logCode), "to": .string(to.logCode)])
+                fields: context.logFields(from: from, to: to))
         case .permission(let kind, let state):
             RenderedLogEvent(
                 category: .permissions, code: "permission.state",

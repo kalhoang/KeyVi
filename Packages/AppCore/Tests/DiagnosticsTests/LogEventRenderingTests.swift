@@ -27,6 +27,16 @@ enum LogEventCatalog {
             (.lifecycle(.tapRemoved), "lifecycle.tapRemoved"),
             (.health(HealthEvent(kind: .flush, at: DiagnosticsFixtures.generatedAt, bundle: bundle)), "health.flush"),
             (.hostState(from: .starting, to: .paused(.secureInput)), "host.state"),
+            (
+                .hostState(
+                    from: .readyVietnamese, to: .paused(.noTextFocus),
+                    context: HostStateContext(
+                        bundle: bundle,
+                        textFocus: TextFocusFacts(
+                            axAvailability: .available, role: metadataText, subrole: metadataText, editable: false,
+                            requireTextFocus: .whenKnown, rule: rule))),
+                "host.state"
+            ),
             (.permission(.accessibility, .granted), "permission.state"),
             (.settings(.loaded(schemaVersion: 2, migratedFrom: 1)), "settings.loaded"),
             (.settings(.loaded(schemaVersion: 2, migratedFrom: nil)), "settings.loaded"),
