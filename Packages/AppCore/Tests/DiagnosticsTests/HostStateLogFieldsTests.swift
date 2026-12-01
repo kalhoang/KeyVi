@@ -94,4 +94,19 @@ import Testing
         let context = HostStateContext(bundle: Self.word, textFocus: Self.facts(role: longest))
         #expect(Self.fields(.readyVietnamese, .paused(.noTextFocus), context)["role"] == .string(longest))
     }
+
+    /// A pause that moves to another owner or element writes a line only when the rendered fields differ, so two
+    /// roles that both become the drop marker count as the same line (PLT-R1206 amendment of 02/12/2026).
+    @Test func contextsCompareByTheFieldsTheyWrite() {
+        let word = HostStateContext(bundle: Self.word, textFocus: Self.facts())
+        #expect(word.logsTheSameFields(as: HostStateContext(bundle: Self.word, textFocus: Self.facts())))
+        #expect(!word.logsTheSameFields(as: HostStateContext(bundle: Self.word, textFocus: Self.facts(role: "AXList"))))
+        #expect(!word.logsTheSameFields(as: HostStateContext(bundle: nil, textFocus: Self.facts())))
+        #expect(!word.logsTheSameFields(as: HostStateContext(bundle: Self.word)))
+        #expect(!word.logsTheSameFields(as: HostStateContext(bundle: Self.word, textFocus: Self.facts(editable: nil))))
+        let first = HostStateContext(bundle: Self.word, textFocus: Self.facts(role: "Page 1 content"))
+        let second = HostStateContext(bundle: Self.word, textFocus: Self.facts(role: "Page 2 content"))
+        #expect(first != second)
+        #expect(first.logsTheSameFields(as: second), "both roles are written as the drop marker")
+    }
 }
