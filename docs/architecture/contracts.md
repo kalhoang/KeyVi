@@ -2351,6 +2351,12 @@ public struct TextFocusFacts: Sendable, Hashable {
 }
 
 extension HostStateContext {
+    /// True when both contexts write the same `host.state` fields, so a pause that stays a pause logs again only
+    /// when the line would say something new; two roles that both become the drop marker count as the same.
+    public func logsTheSameFields(as other: HostStateContext) -> Bool {
+        logFields(from: .starting, to: .starting) == other.logFields(from: .starting, to: .starting)
+    }
+
     /// The fields of a `host.state` line: `from`, `to`, then the context; a fact that is unknown is left out.
     func logFields(from: HostStateCode, to: HostStateCode) -> [String: JSONValue] {
         var fields: [String: JSONValue] = ["from": .string(from.logCode), "to": .string(to.logCode)]
@@ -9828,6 +9834,8 @@ public final class InputHostController {
     var latestToggle: (sequence: UInt64, bundle: BundleKey?, mode: TypingMode)?
     var secureResumedGeneration: UInt64?
     var lastFocusKey: FocusKey?
+    /// What the last `host.state` line named (PLT-R1206 amendment of 02/12/2026), main thread only.
+    var lastStateContext: HostStateContext = .none
     var captureGap: PauseCode?
     var conflicts: [ConflictingInput] = []
     var conflictsReported = false
