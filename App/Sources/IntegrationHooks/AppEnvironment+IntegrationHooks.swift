@@ -15,7 +15,9 @@ extension AppEnvironment {
             language: language, logger: diagnostics.logger,
             method: { [weak self] in self?.settings.effective.typingMethod ?? DefaultSettings.v1.typingMethod },
             updateCheck: { [weak self] in
-                guard let updater = self?.updater else { return false }
+                // The test build has the development bundle ID, so its updater never starts (PLT-R753): answer
+                // `unavailable` rather than claim a check that did not happen.
+                guard let updater = self?.updater, updater.canCheckForUpdates else { return false }
                 updater.checkForUpdates()
                 return true
             })
