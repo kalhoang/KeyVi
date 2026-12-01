@@ -35,7 +35,9 @@ struct HostStateLogTests {
         rig.settle()
     }
 
-    static func hostStateLines(_ rig: HostRig) -> [(from: HostStateCode, to: HostStateCode, context: HostStateContext)] {
+    typealias StateLine = (from: HostStateCode, to: HostStateCode, context: HostStateContext)
+
+    static func hostStateLines(_ rig: HostRig) -> [StateLine] {
         rig.logger.entries.compactMap { entry in
             guard case .hostState(let from, let to, let context) = entry.event else { return nil }
             return (from, to, context)
