@@ -933,6 +933,7 @@ if [[ $no_macos -eq 0 ]]; then
 <key>CFBundleVersion</key><string>1020399</string>
 <key>LSMinimumSystemVersion</key><string>15.0</string>
 <key>SUPublicEDKey</key><string>pfIShU4dEXqPd5ObYNfDBiQWcXozk7estwzTnF9BamQ=</string>
+<key>AppReleaseBundleIdentifier</key><string>vn.example.testapp</string>
 </dict></plist>
 EOF
   printf '#!/bin/sh\nexit 0\n' >"$app/Contents/MacOS/Test"
@@ -1272,6 +1273,21 @@ EOF
   contains "missing previous requirement named" "previous designated requirement file not found"
   expect 1 "verify-release on an ad-hoc test app" "$M/scripts/verify-release.sh" --app "$app" --pre-notarization
   contains "public key present passes" "ok: Sparkle public EdDSA key (SUPublicEDKey)"
+  # PLT-R753: the updater starts only when AppReleaseBundleIdentifier equals the bundle ID.
+  contains "matching updater identity passes" "ok: updater release identity (AppReleaseBundleIdentifier, PLT-R753)"
+  mkdir -p "$M/unidentified"
+  unidentified="$M/unidentified/Test App.app"
+  cp -R "$app" "$unidentified"
+  /usr/libexec/PlistBuddy -c 'Set :AppReleaseBundleIdentifier vn.example.other' "$unidentified/Contents/Info.plist"
+  codesign --force --sign - "$unidentified" >/dev/null 2>&1
+  expect 1 "verify-release fails when the updater identity differs" "$M/scripts/verify-release.sh" \
+    --app "$unidentified" --pre-notarization
+  contains "differing updater identity reported" "FAILED: updater release identity (AppReleaseBundleIdentifier, PLT-R753)"
+  /usr/libexec/PlistBuddy -c 'Delete :AppReleaseBundleIdentifier' "$unidentified/Contents/Info.plist"
+  codesign --force --sign - "$unidentified" >/dev/null 2>&1
+  expect 1 "verify-release fails without the updater identity" "$M/scripts/verify-release.sh" \
+    --app "$unidentified" --pre-notarization
+  contains "missing updater identity reported" "FAILED: updater release identity (AppReleaseBundleIdentifier, PLT-R753)"
   contains "an app without nested code passes the nested-code check" "ok: nested code signed with Developer ID"
   # ADR 0502: the marker proves the App-side hooks adapter is absent, not every hooks type (AppCore's hook server
   # and watcher are linked into every configuration, unused without the adapter); the label says exactly that.
