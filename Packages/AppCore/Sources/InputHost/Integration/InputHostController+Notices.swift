@@ -115,7 +115,10 @@ extension InputHostController {
         guard resolved != state else { return }
         let previous = state
         state = resolved
-        dependencies.logger.log(.hostState(from: previous.code, to: resolved.code), level: .info)
+        // PLT-R1206 amendment of 02/12/2026: the line names the owner and, for a pause for no text focus, the gate's
+        // AX facts, from the snapshot the state was resolved from (main thread, nothing on the tap).
+        let context = HostStateContext.line(to: resolved.code, focus: focus)
+        dependencies.logger.log(.hostState(from: previous.code, to: resolved.code, context: context), level: .info)
         onEvent?(.stateChanged(resolved))
     }
 
