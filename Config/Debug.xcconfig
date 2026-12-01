@@ -4,7 +4,8 @@
 #include "Sparkle.xcconfig"
 
 // PLT-R751: development builds use the .dev bundle ID and Apple Development signing so TCC grants never
-// collide with release grants.
+// collide with release grants. PLT-R753: APP_BUNDLE_ID_RELEASE stays as Brand.xcconfig sets it (Info.plist
+// `AppReleaseBundleIdentifier`), so this build's updater sees that it is not the release app and never starts.
 APP_BUNDLE_ID = $(APP_BUNDLE_ID_DEV)
 CODE_SIGN_IDENTITY = $(CODE_SIGN_IDENTITY_DEV)
 SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG
