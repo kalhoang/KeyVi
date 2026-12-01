@@ -2130,7 +2130,9 @@ public enum LogCategory: String, Sendable, Hashable, Codable, CaseIterable {
 public enum LogEvent: Sendable {
     case lifecycle(LifecycleEvent)
     case health(HealthEvent)
-    case hostState(from: HostStateCode, to: HostStateCode)
+    /// A host state change. `context` names the focus owner and, for a change into `paused.noTextFocus`, the AX
+    /// facts the gate decided on (PLT-R1206 amendment of 02/12/2026); metadata only (PLT-R901).
+    case hostState(from: HostStateCode, to: HostStateCode, context: HostStateContext = .none)
     case permission(PermissionKind, PermissionState)
     case settings(SettingsEvent)
     case rules(RulesEvent)
@@ -2291,6 +2293,77 @@ public protocol DiagnosticsLogging: Sendable {
 extension DiagnosticsLogging {
     /// Loggers that keep no time of their own (test recorders) ignore the date.
     public func log(_ event: LogEvent, level: LogLevel, at date: Date) { log(event, level: level) }
+}
+```
+<!-- /include -->
+
+<!-- include: Packages/AppCore/Sources/Diagnostics/HostStateContext.swift -->
+```swift
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// What a `host.state` log line names besides the two states (PLT-R1206 amendment of 02/12/2026): the focus owner,
+// and for a pause for no text focus the AX facts the PLT-R386 gate decided on. Metadata only (PLT-R901: bundle
+// IDs, AX roles, rule IDs); the element's identifier, DOM classes, title, value, description, help, placeholder,
+// URL and parents' titles are never part of it.
+
+public import AppModel
+
+/// The focus owner of a host state change and, for a change into `paused.noTextFocus`, why the gate blocked.
+public struct HostStateContext: Sendable, Hashable {
+    /// The focus owner's bundle key (a `sha256:` key for a process without one, PLT-R393); nil when unknown.
+    public var bundle: BundleKey?
+    /// Set only for a change into `paused.noTextFocus`.
+    public var textFocus: TextFocusFacts?
+
+    public init(bundle: BundleKey? = nil, textFocus: TextFocusFacts? = nil) {
+        self.bundle = bundle
+        self.textFocus = textFocus
+    }
+
+    /// No focus owner and no gate facts: the line names the two states only.
+    public static let none = HostStateContext()
+}
+
+/// The AX facts of the focused element that made the PLT-R386 gate pause, and the rule's concrete
+/// `requireTextFocus` value. `role` and `subrole` are AX constant strings the app chose; the renderer keeps only a
+/// short ASCII token and writes the drop marker for anything else (PLT-R902).
+public struct TextFocusFacts: Sendable, Hashable {
+    public var axAvailability: AXAvailability
+    public var role: String?
+    public var subrole: String?
+    /// What AX said about the element being editable; nil when it said nothing.
+    public var editable: Bool?
+    public var requireTextFocus: RequireTextFocus
+    /// The rule that set `requireTextFocus`; nil when the defaults applied.
+    public var rule: RuleID?
+
+    public init(
+        axAvailability: AXAvailability, role: String?, subrole: String?, editable: Bool?,
+        requireTextFocus: RequireTextFocus, rule: RuleID?
+    ) {
+        self.axAvailability = axAvailability
+        self.role = role
+        self.subrole = subrole
+        self.editable = editable
+        self.requireTextFocus = requireTextFocus
+        self.rule = rule
+    }
+}
+
+extension HostStateContext {
+    /// The fields of a `host.state` line: `from`, `to`, then the context; a fact that is unknown is left out.
+    func logFields(from: HostStateCode, to: HostStateCode) -> [String: JSONValue] {
+        var fields: [String: JSONValue] = ["from": .string(from.logCode), "to": .string(to.logCode)]
+        if let bundle { fields["bundle"] = .string(bundle.rawValue) }
+        guard let facts = textFocus else { return fields }
+        fields["ax"] = .string(facts.axAvailability.rawValue)
+        if let role = facts.role { fields["role"] = .string(MetadataText.logToken(role)) }
+        if let subrole = facts.subrole { fields["subrole"] = .string(MetadataText.logToken(subrole)) }
+        if let editable = facts.editable { fields["editable"] = .string(editable ? "true" : "false") }
+        fields["requireTextFocus"] = .string(facts.requireTextFocus.rawValue)
+        if let rule = facts.rule { fields["rule"] = .string(rule.rawValue) }
+        return fields
+    }
 }
 ```
 <!-- /include -->
