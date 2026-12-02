@@ -294,7 +294,7 @@ evidence for engine requirements whose behaviour depends on the host (decision 0
 | PRD-R10 | Icon states with VoiceOver labels; warning badge for a missing permission (15/11/2026) | `StatusPresentation`, `Menu` table, assets (`scripts/make-app-icon.py`) | U (`StatusIconTests`, `ShellCatalogTests`, `scripts/tests/test_make_app_icon.py`), M (VoiceOver, pa-retest item 33) | W1-G; W2-F; W17-A; Pa | **Pa** |
 | PRD-R11 | Menu layout | `MenuModel`, `StatusItemController` | U, M | W1-G |  |
 | PRD-R12 | Switch HUD 600 ms, non-activating, Reduce Motion | `SwitchHUDController` | U, M | W1-G; W2-F; Pa | **Pa** |
-| PRD-R13 | Menu opens within 100 ms and never blocks typing; menu callbacks only read state, no permission call on main (15/11/2026) | `StatusItemController`, `AppEnvironment+Shell`, `InputHostController.refreshPermissions` | U (`HostRevocationTests`), I, M | W1-G; W2-E2; W17-A |  |
+| PRD-R13 | Menu opens within 100 ms and never blocks typing; menu callbacks only read state, no permission call on main (15/11/2026); the open menu keeps the status line it opened with, and its override and report use that state (02/12/2026) | `StatusItemController`, `AppEnvironment+Shell`, `InputHostController.refreshPermissions`, `StatusMenuSession` | U (`HostRevocationTests`, `StatusMenuSessionTests`), I, M | W1-G; W2-E2; W17-A |  |
 | PRD-R14 | Toggle tap recogniser rules | `HotkeyRecognizer` | U | W1-E |  |
 | PRD-R15 | Recorder accepts listed chords in any press order | `HotkeyRecorder` | U | W1-E; W2-B (UI) |  |
 | PRD-R16 | Warn about macOS shortcuts, never refuse | `HotkeyRecorder.conflict`, Settings UI | U | W1-E, W2-B |  |
