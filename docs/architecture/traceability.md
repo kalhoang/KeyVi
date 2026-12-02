@@ -252,7 +252,7 @@ PLT-R201, PLT-R203, PLT-R204, PLT-R301, PLT-R303, PLT-R304, PLT-R305, PLT-R306, 
 | PLT-R1203 | Report exclusions (no content) | `DiagnosticsReport` type | U (canary) | W1-A; W1-G (`reportedOverride` projection, ADR 0312) |  |
 | PLT-R1204 | User sees exact report before copying | `BugReportController` | M | W2-C; Pa | **Pa** |
 | PLT-R1205 | "This app misbehaves" guided flow; step 6 keyboard focus (Q43) | `GuidedTestRunner`, diagnostics UI; ShellCore `MisbehavesPanelFocus`, `MisbehavesFocusTracker`, `MisbehavesRetarget`; App `MisbehavesPanel` | U (`MisbehavesFocusTests`), M | W2-C; W5-C; Pa | **Pa** |
-| PLT-R1206 | Metadata-only health events; `tapRecovered` with `recoveryMs` (19/11/2026); `host.state` names the focus owner and, into `paused.noTextFocus`, the gate's AX facts, again when a pause moves to another owner or element (02/12/2026) | `HealthEventLog`, `HealthEvent`, `HostStateContext` | U (`LogEventRenderingTests`, `EarlierSessionHealthTests`, `HostStateLogFieldsTests`, `HostStateLogTests`) | W1-A |  |
+| PLT-R1206 | Metadata-only health events; `tapRecovered` with `recoveryMs` (19/11/2026); `host.state` names the focus owner and, into `paused.noTextFocus`, the gate's AX facts, again when a pause moves to another owner or element, and on a ready line when a rule's `never` relaxed the gate for an element `whenKnown` would block (02/12/2026) | `HealthEventLog`, `HealthEvent`, `HostStateContext` | U (`LogEventRenderingTests`, `EarlierSessionHealthTests`, `HostStateLogFieldsTests`, `HostStateLogTests`) | W1-A |  |
 | PLT-R1207 | Support guidance | `docs/support` | D | docs track |  |
 
 ### Engine requirements with platform-side evidence
