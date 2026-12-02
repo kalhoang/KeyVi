@@ -15,12 +15,14 @@ import Testing
 @Suite("host.state log lines")
 @MainActor
 struct HostStateLogTests {
-    static let wordPID: Int32 = 6_161
-    static let word = "com.microsoft.Word"
+    static let powerPointPID: Int32 = 6_161
+    static let powerPoint = "com.microsoft.Powerpoint"
     static let canary = "KAL7731"
 
-    /// Word's document as the friend's 1.0.1 log suggests it: an element that is not a text role and not editable.
-    static func wordDocument(
+    /// An element that is not a text role and not editable, as Word's document in a user's 1.0.1 log. The
+    /// tests pause in PowerPoint, whose shipped rule keeps `requireTextFocus: whenKnown`; Word's no longer gates
+    /// (PLT-R386, 1.0.2).
+    static func nonTextElement(
         identifier: String? = nil, domClasses: [String] = [], windowTitle: String? = nil, documentURL: String? = nil
     ) -> FocusAttributes {
         FocusAttributes(
@@ -28,11 +30,15 @@ struct HostStateLogTests {
             ancestorRoles: ["AXScrollArea"], documentURL: documentURL, windowTitle: windowTitle)
     }
 
-    static func focusWord(_ rig: HostRig, attributes: FocusAttributes = wordDocument()) {
-        rig.processes.add(FakeProcessIdentityProvider.process(pid: wordPID, bundle: word))
-        rig.ax.focus(pid: wordPID, attributes: attributes, notify: nil)
-        rig.workspace.send(.applicationActivated(pid: wordPID))
+    static func focusApp(_ rig: HostRig, pid: Int32, bundle: String, attributes: FocusAttributes = nonTextElement()) {
+        rig.processes.add(FakeProcessIdentityProvider.process(pid: pid, bundle: bundle))
+        rig.ax.focus(pid: pid, attributes: attributes, notify: nil)
+        rig.workspace.send(.applicationActivated(pid: pid))
         rig.settle()
+    }
+
+    static func focusPowerPoint(_ rig: HostRig, attributes: FocusAttributes = nonTextElement()) {
+        focusApp(rig, pid: powerPointPID, bundle: powerPoint, attributes: attributes)
     }
 
     typealias StateLine = (from: HostStateCode, to: HostStateCode, context: HostStateContext)
@@ -53,11 +59,11 @@ struct HostStateLogTests {
         return String(decoding: try encoder.encode(record), as: UTF8.self)
     }
 
-    @Test func wordPausedForNoTextFocusLogsTheOwnerAndTheGateFacts() async throws {
+    @Test func pausedForNoTextFocusLogsTheOwnerAndTheGateFacts() async throws {
         let rig = HostRig()
         await rig.start()
         defer { rig.stop() }
-        Self.focusWord(rig)
+        Self.focusPowerPoint(rig)
         #expect(rig.controller.state == .paused(.noTextFocus))
         let line = try #require(Self.hostStateLines(rig).last)
         #expect(line.to == .paused(.noTextFocus))
@@ -66,7 +72,7 @@ struct HostStateLogTests {
         #expect(
             record.fields == [
                 "from": .string("readyVietnamese"), "to": .string("paused.noTextFocus"),
-                "bundle": .string(Self.word), "ax": .string("available"), "role": .string("AXGroup"),
+                "bundle": .string(Self.powerPoint), "ax": .string("available"), "role": .string("AXGroup"),
                 "editable": .string("false"), "requireTextFocus": .string("whenKnown"),
                 "rule": .string("office.microsoft.documents"),
             ])
@@ -76,9 +82,9 @@ struct HostStateLogTests {
         let rig = HostRig()
         await rig.start()
         defer { rig.stop() }
-        Self.focusWord(rig)
+        Self.focusPowerPoint(rig)
         rig.ax.focus(
-            pid: Self.wordPID,
+            pid: Self.powerPointPID,
             attributes: FocusAttributes(
                 role: "AXTextArea", subrole: nil, identifier: nil, domClasses: [], editable: true, ancestorRoles: [],
                 documentURL: nil, windowTitle: nil),
@@ -88,11 +94,11 @@ struct HostStateLogTests {
         let lines = Self.hostStateLines(rig)
         #expect(lines.count >= 3, "starting, into the pause, out of it")
         let editor = BundleKey(rawValue: HostRig.editorBundle)
-        let word = BundleKey(rawValue: Self.word)
+        let owner = BundleKey(rawValue: Self.powerPoint)
         #expect(lines.first?.context == HostStateContext(bundle: editor), "the launch line names the editor")
         let last = try #require(lines.last)
         #expect(last.from == .paused(.noTextFocus) && last.to == .readyVietnamese)
-        #expect(last.context == HostStateContext(bundle: word), "leaving the pause names the owner, no AX facts")
+        #expect(last.context == HostStateContext(bundle: owner), "leaving the pause names the owner, no AX facts")
         for line in lines where line.to != .paused(.noTextFocus) { #expect(line.context.textFocus == nil) }
     }
 
@@ -102,9 +108,9 @@ struct HostStateLogTests {
         await rig.start()
         defer { rig.stop() }
         rig.field.reset(text: "đá " + Self.canary + " gõ thử")
-        Self.focusWord(
+        Self.focusPowerPoint(
             rig,
-            attributes: Self.wordDocument(
+            attributes: Self.nonTextElement(
                 identifier: "doc-" + Self.canary, domClasses: ["class-" + Self.canary],
                 windowTitle: "Báo cáo " + Self.canary + ".docx",
                 documentURL: "https://canary.example/" + Self.canary))
@@ -130,9 +136,9 @@ struct HostStateLogTests {
         rig.settle()
     }
 
-    static func focusWordElement(_ rig: HostRig, role: String, element: UInt16) {
+    static func focusPowerPointElement(_ rig: HostRig, role: String, element: UInt16) {
         rig.ax.focus(
-            pid: wordPID,
+            pid: powerPointPID,
             attributes: FocusAttributes(
                 role: role, subrole: nil, identifier: nil, domClasses: [], editable: false, ancestorRoles: [],
                 documentURL: nil, windowTitle: nil),
@@ -140,8 +146,8 @@ struct HostStateLogTests {
         rig.settle()
     }
 
-    /// Cmd+Tab from a paused Finder window into a paused Word: the state does not change, but the log must name
-    /// Word and the role it reported, not keep blaming Finder (PLT-R1206 amendment of 02/12/2026).
+    /// Cmd+Tab from a paused Finder window into a paused PowerPoint: the state does not change, but the log must
+    /// name PowerPoint and the role it reported, not keep blaming Finder (PLT-R1206 amendment of 02/12/2026).
     @Test func aPauseThatMovesToAnotherAppNamesTheNewOwner() async throws {
         let rig = HostRig()
         await rig.start()
@@ -149,7 +155,7 @@ struct HostStateLogTests {
         Self.focusList(rig, pid: 7_001, bundle: "com.apple.finder")
         #expect(rig.controller.state == .paused(.noTextFocus))
         let before = Self.hostStateLines(rig).count
-        Self.focusWord(rig)
+        Self.focusPowerPoint(rig)
         #expect(rig.controller.state == .paused(.noTextFocus))
         let lines = Self.hostStateLines(rig)
         #expect(lines.count == before + 1, "one line for the new owner")
@@ -158,7 +164,7 @@ struct HostStateLogTests {
         #expect(
             last.context
                 == HostStateContext(
-                    bundle: BundleKey(rawValue: Self.word),
+                    bundle: BundleKey(rawValue: Self.powerPoint),
                     textFocus: TextFocusFacts(
                         axAvailability: .available, role: "AXGroup", subrole: nil, editable: false,
                         requireTextFocus: .whenKnown, rule: RuleID(rawValue: "office.microsoft.documents"))))
@@ -170,17 +176,17 @@ struct HostStateLogTests {
         let rig = HostRig()
         await rig.start()
         defer { rig.stop() }
-        Self.focusWord(rig)
+        Self.focusPowerPoint(rig)
         let before = Self.hostStateLines(rig).count
-        Self.focusWordElement(rig, role: "AXLayoutArea", element: 2)
+        Self.focusPowerPointElement(rig, role: "AXLayoutArea", element: 2)
         #expect(rig.controller.state == .paused(.noTextFocus))
         let lines = Self.hostStateLines(rig)
         #expect(lines.count == before + 1)
         let last = try #require(lines.last)
         #expect(last.from == .paused(.noTextFocus) && last.to == .paused(.noTextFocus))
         #expect(last.context.textFocus?.role == "AXLayoutArea")
-        #expect(last.context.bundle == BundleKey(rawValue: Self.word))
-        Self.focusWordElement(rig, role: "AXLayoutArea", element: 3)
+        #expect(last.context.bundle == BundleKey(rawValue: Self.powerPoint))
+        Self.focusPowerPointElement(rig, role: "AXLayoutArea", element: 3)
         rig.settle()
         #expect(Self.hostStateLines(rig).count == before + 1, "the same facts write no second line")
     }
@@ -190,10 +196,10 @@ struct HostStateLogTests {
         let rig = HostRig()
         await rig.start()
         defer { rig.stop() }
-        Self.focusWord(rig)
-        Self.focusWordElement(rig, role: "AXLayoutArea", element: 2)
+        Self.focusPowerPoint(rig)
+        Self.focusPowerPointElement(rig, role: "AXLayoutArea", element: 2)
         rig.ax.focus(
-            pid: Self.wordPID,
+            pid: Self.powerPointPID,
             attributes: FocusAttributes(
                 role: "AXTextArea", subrole: nil, identifier: nil, domClasses: [], editable: true, ancestorRoles: [],
                 documentURL: nil, windowTitle: nil),
@@ -202,7 +208,7 @@ struct HostStateLogTests {
         #expect(rig.controller.state == .ready(.vietnamese))
         let last = try #require(Self.hostStateLines(rig).last)
         #expect(last.from == .paused(.noTextFocus) && last.to == .readyVietnamese)
-        #expect(last.context == HostStateContext(bundle: BundleKey(rawValue: Self.word)))
+        #expect(last.context == HostStateContext(bundle: BundleKey(rawValue: Self.powerPoint)))
     }
 
     @Test func anUnknownOwnerGivesNoBundleField() {
