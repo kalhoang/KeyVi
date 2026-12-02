@@ -16,6 +16,7 @@ Mỗi phiên bản ghi đầy đủ các thay đổi ở đây. Cửa sổ cập
 
 - Trong Microsoft Word, bạn nay gõ được tiếng Việt ngay cả khi KeyVi không nhận ra con trỏ đang nằm trong văn bản. Trước đây chữ có thể bị mất dấu cho tới khi bạn khởi động lại KeyVi.
 - Bản KeyVi bạn tự biên dịch từ mã nguồn không còn kiểm tra cập nhật hay tự thay bằng bản phát hành chính thức; chỉ bản phát hành tải từ trang web mới tự cập nhật.
+- Khi KeyVi tạm dừng trong một ứng dụng vì không thấy ô nhập chữ, ví dụ trong Finder, dòng "Vẫn gõ tiếng Việt trong <ứng dụng>" trong menu KeyVi không còn biến mất ngay khi bạn mở menu, nên bạn chỉ cần bấm một lần để KeyVi gõ tiếng Việt lại trong ứng dụng đó. "Báo lỗi..." chọn từ menu đó nay mô tả đúng lần tạm dừng bạn đã thấy.
 
 ## [1.0.1] - 2026-11-22
 

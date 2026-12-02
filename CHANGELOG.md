@@ -18,6 +18,7 @@ Release headings use the form `## [X.Y.Z] - YYYY-MM-DD` for stable releases and 
 
 - Vietnamese now types in Microsoft Word even when KeyVi cannot tell that the cursor is in the document. Before, letters could come out without marks until KeyVi was restarted.
 - A copy of KeyVi built from the source code no longer checks for updates or replaces itself with the published release; only the release downloaded from the website updates itself.
+- When KeyVi pauses in an app because it sees no text field, for example in Finder, the line "Keep typing Vietnamese in <app>" in the KeyVi menu no longer disappears as soon as you open the menu, so one click lets KeyVi type Vietnamese in that app again. "Report a problem..." chosen from that menu now describes the pause you saw.
 
 ## [1.0.1] - 2026-11-22
 
