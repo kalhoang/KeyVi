@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-G7+vjOKtYmndlkKwK5RTNJTXV8qyNE7J9zN82DUMg4k='; img-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>KeyVi 1.0.2</title>
+<style>/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Release-notes pages written by scripts/publish-release (ADR 0304): shown inside the in-app update window, */
+/* so they are compact and carry no site navigation. Same palette as style.css. publish-release inlines this */
+/* file into each page, which then loads nothing else (PLT-R906). When it changes, add its new SHA-256 to */
+/* style-src in static/_headers and keep the old ones for pages already published (site/test.mjs checks). */
+:root {
+  color-scheme: light dark;
+  --bg: #faf8f4;
+  --ink: #1d1c1a;
+  --muted: #5a5850;
+  --line: #d9d4c6;
+  --link: #1a6a4f;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141513;
+    --ink: #ecebe6;
+    --muted: #b0aea4;
+    --line: #35362f;
+    --link: #7fd9b2;
+  }
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.5 var(--font-body);
+}
+main {
+  max-width: 40rem;
+  padding: 0.75rem 1rem 1rem;
+}
+h1 {
+  font-size: 1.15rem;
+  margin: 0 0 0.5rem;
+}
+h2 {
+  font-size: 1rem;
+  margin: 1rem 0 0.25rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+h3 {
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin: 0.5rem 0 0.25rem;
+}
+ul {
+  margin: 0.25rem 0;
+  padding-left: 1.25rem;
+}
+p {
+  margin: 0.25rem 0;
+}
+code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+a {
+  color: var(--link);
+}
+a:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+</style>
+</head>
+<body>
+<main>
+<h1>KeyVi 1.0.2</h1>
+<section lang="vi" aria-labelledby="notes-vi">
+<h2 id="notes-vi">Tiếng Việt</h2>
+<ul>
+<li>Trong Microsoft Word, bạn nay gõ được tiếng Việt ngay cả khi KeyVi không nhận ra con trỏ đang nằm trong văn bản.</li>
+<li>Dòng &quot;Vẫn gõ tiếng Việt trong &lt;ứng dụng&gt;&quot; trong menu KeyVi không còn biến mất khi bạn mở menu.</li>
+<li>Nhật ký sức khỏe nay ghi ứng dụng bạn đang dùng và loại ô nhập đang được chọn, để báo lỗi cho thấy con trỏ đang ở đâu. Nhật ký vẫn không chứa nội dung bạn gõ.</li>
+<li>Bản tự biên dịch từ mã nguồn không còn tự cập nhật.</li>
+<li>Lỗi đã biết: nếu bạn đã chọn chế độ tương thích cho Microsoft Word trong Cài đặt &gt; Ứng dụng, hãy chọn &quot;Vẫn gõ tiếng Việt trong Microsoft Word&quot; trong menu KeyVi.</li>
+</ul>
+<p class="more"><a href="https://keyvi.kal.vn/nhat-ky-thay-doi/#v1.0.2">Xem nhật ký thay đổi đầy đủ</a></p>
+</section>
+<section lang="en" aria-labelledby="notes-en">
+<h2 id="notes-en">English</h2>
+<ul>
+<li>Vietnamese now types in Microsoft Word even when KeyVi cannot tell that the cursor is in the document.</li>
+<li>The line &quot;Keep typing Vietnamese in &lt;app&gt;&quot; in the KeyVi menu no longer disappears when you open the menu.</li>
+<li>The health log now names the app in use and the type of the focused element, so a bug report shows where the cursor was. It still holds nothing you type.</li>
+<li>A copy built from the source code no longer updates itself.</li>
+<li>Known issue: if you chose a compatibility mode for Microsoft Word in Settings &gt; Apps, choose &quot;Keep typing Vietnamese in Microsoft Word&quot; in the KeyVi menu.</li>
+</ul>
+<p class="more"><a href="https://keyvi.kal.vn/en/changelog/#v1.0.2">Read the full changelog</a></p>
+</section>
+</main>
+</body>
+</html>

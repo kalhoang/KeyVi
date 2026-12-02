@@ -2,6 +2,20 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "version": "1.0.2",
+      "build": 1000299,
+      "channel": "stable",
+      "date": "2026-12-02",
+      "dmgUrl": "https://keyvi.kal.vn/download/keyvi-1.0.2.dmg",
+      "sha256": "3a227654c25c50658aa6aa096ad20e978044c8c8d9142738a2b7d156ae402a88",
+      "size": 9627918,
+      "minimumSystemVersion": "12.0",
+      "notes": {
+        "vi": "- Trong Microsoft Word, bạn nay gõ được tiếng Việt ngay cả khi KeyVi không nhận ra con trỏ đang nằm trong văn bản.\n- Dòng \"Vẫn gõ tiếng Việt trong <ứng dụng>\" trong menu KeyVi không còn biến mất khi bạn mở menu.\n- Nhật ký sức khỏe nay ghi ứng dụng bạn đang dùng và loại ô nhập đang được chọn, để báo lỗi cho thấy con trỏ đang ở đâu. Nhật ký vẫn không chứa nội dung bạn gõ.\n- Bản tự biên dịch từ mã nguồn không còn tự cập nhật.\n- Lỗi đã biết: nếu bạn đã chọn chế độ tương thích cho Microsoft Word trong Cài đặt > Ứng dụng, hãy chọn \"Vẫn gõ tiếng Việt trong Microsoft Word\" trong menu KeyVi.",
+        "en": "- Vietnamese now types in Microsoft Word even when KeyVi cannot tell that the cursor is in the document.\n- The line \"Keep typing Vietnamese in <app>\" in the KeyVi menu no longer disappears when you open the menu.\n- The health log now names the app in use and the type of the focused element, so a bug report shows where the cursor was. It still holds nothing you type.\n- A copy built from the source code no longer updates itself.\n- Known issue: if you chose a compatibility mode for Microsoft Word in Settings > Apps, choose \"Keep typing Vietnamese in Microsoft Word\" in the KeyVi menu."
+      }
+    },
+    {
       "version": "1.1.0-beta.2",
       "build": 1010002,
       "channel": "beta",
