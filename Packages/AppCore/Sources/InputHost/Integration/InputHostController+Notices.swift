@@ -112,11 +112,31 @@ extension InputHostController {
             publishWordLists(for: key.bundle)  // ENG-R862: the focused app's learned words
             onEvent?(.focusChanged(bundle: key.bundle, rule: key.rule))
         }
-        guard resolved != state else { return }
+        guard resolved != state else {
+            logPauseContextChange(focus: focus)
+            return
+        }
         let previous = state
         state = resolved
-        dependencies.logger.log(.hostState(from: previous.code, to: resolved.code), level: .info)
+        // PLT-R1206 amendment of 02/12/2026: the line names the owner and, for a pause for no text focus, the gate's
+        // AX facts, from the snapshot the state was resolved from (main thread, nothing on the tap).
+        let context = HostStateContext.line(to: resolved.code, focus: focus)
+        lastStateContext = context
+        dependencies.logger.log(.hostState(from: previous.code, to: resolved.code, context: context), level: .info)
         onEvent?(.stateChanged(resolved))
+    }
+
+    /// PLT-R1206 amendment of 02/12/2026: `paused.noTextFocus` has no payload, so a pause that moves to another
+    /// owner, or to another element of the same owner, is no state change. It still gets a line (`from` equal to
+    /// `to`) when the owner or the gate's facts would read differently, so the log never keeps naming the previous
+    /// app. Deduplicated against the last line; main thread only.
+    private func logPauseContextChange(focus: FocusSnapshot) {
+        let code = state.code
+        guard code == .paused(.noTextFocus) else { return }
+        let context = HostStateContext.line(to: code, focus: focus)
+        guard !context.logsTheSameFields(as: lastStateContext) else { return }
+        lastStateContext = context
+        dependencies.logger.log(.hostState(from: code, to: code, context: context), level: .info)
     }
 
     /// A bound layout decides (PLT-R373, as in the tap); otherwise the tap's own toggle wins until the ax thread

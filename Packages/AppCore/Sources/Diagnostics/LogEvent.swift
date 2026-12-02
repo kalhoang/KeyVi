@@ -20,7 +20,9 @@ public enum LogCategory: String, Sendable, Hashable, Codable, CaseIterable {
 public enum LogEvent: Sendable {
     case lifecycle(LifecycleEvent)
     case health(HealthEvent)
-    case hostState(from: HostStateCode, to: HostStateCode)
+    /// A host state change. `context` names the focus owner and, for a change into `paused.noTextFocus`, the AX
+    /// facts the gate decided on (PLT-R1206 amendment of 02/12/2026); metadata only (PLT-R901).
+    case hostState(from: HostStateCode, to: HostStateCode, context: HostStateContext = .none)
     case permission(PermissionKind, PermissionState)
     case settings(SettingsEvent)
     case rules(RulesEvent)
