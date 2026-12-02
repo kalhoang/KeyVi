@@ -370,10 +370,14 @@ public final class InputHostController {
         feed(.diagnosticsPassThrough(on))
     }
 
+    /// The resolved rule of the current focus (PLT-R1202 rule section), read without the rest of the report
+    /// context: the status menu keeps it with the focus it opened with (PRD-R43, `StatusMenuSession`).
+    public func currentDecision() -> ResolvedDecision? { focusTracker.currentDecision() }
+
     /// Data for the diagnostics report (PLT-R1202), metadata only.
     public func reportContext() -> HostReportContext {
         HostReportContext(
-            state: state, focus: currentFocus(), decision: focusTracker.currentDecision(),
+            state: state, focus: currentFocus(), decision: currentDecision(),
             inputSource: channels.snapshots.inputSource.load(),
             enabledSources: dependencies.inputSources.enabledSources(),
             secureInput: channels.snapshots.secureInput.load(),
