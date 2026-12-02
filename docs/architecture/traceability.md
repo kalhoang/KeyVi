@@ -131,7 +131,7 @@ PLT-R201, PLT-R203, PLT-R204, PLT-R301, PLT-R303, PLT-R304, PLT-R305, PLT-R306, 
 | PLT-R383 | Focus snapshot contents | `InputHost/Snapshots/Snapshots.swift` (`FocusedApp.source`) | U | W1-E, W14-P |  |
 | PLT-R384 | AX 100 ms timeout and circuit breaker | `AXCircuitBreaker`, `SystemAXProvider` | U | W1-E |  |
 | PLT-R385 | Never AXEnhancedUserInterface; AXManualAccessibility only by rule | `SystemAXProvider` | L, U, V | W1-E | **Pa** |
-| PLT-R386 | requireTextFocus gating | `HostDecisionMapper`, `HostStateResolver` | U, C (design apps) | W1-E, W1-F1; Pa | **Pa** |
+| PLT-R386 | requireTextFocus gating (Word never gates since 1.0.2, `office.microsoft.word`) | `HostDecisionMapper`, `HostStateResolver`, `compat/rules.json` | U (`HostDecisionMapperTests`, `SeededDataTests`), C (design apps) | W1-E, W1-F1; Pa | **Pa** |
 | PLT-R387 | Secure fields always pass through | `FocusTracker`, `HostStateResolver` | U, I (password field) | W1-E, W1-F1; W2-E2 |  |
 | PLT-R388 | Snapshot via one atomic reference | `RealtimeSupport/SnapshotCell.swift`, ADR 0303 | U, TSan | skeleton (done); W1-A |  |
 | PLT-R389 | Revalidation after shortcuts, Escape, Return, Tab, clicks and in overlays; moved-only reads; `launcher.spotlight` lists the Siri app of macOS 27.2 (amended 15/11/2026) | `KeyPipeline` (`KeyPipeline+Focus.swift`), `FocusTracker` (`FocusCore+Settle.swift`), `compat/rules.json` | U (fake AX; `FocusSpotlightSeededRulesTests` with the shipped rules; `SeededDataTests`, `MatrixTests`), C (`testhost.panel.*`, `testhost.sheet.commandS`, `launcher.spotlight.reopen`, `launcher.spotlight.campo{,.reopen}`) | W8-A, W17-B; Pa | **Pa** |
