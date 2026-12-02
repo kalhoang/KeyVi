@@ -10,13 +10,17 @@ Mỗi phiên bản ghi đầy đủ các thay đổi ở đây. Cửa sổ cập
 
 ### Thay đổi
 
-- Nhật ký sức khỏe ứng dụng nay ghi mã định danh của ứng dụng bạn đang dùng mỗi khi KeyVi đổi trạng thái, và khi KeyVi tạm dừng vì không thấy ô nhập chữ thì ghi thêm loại ô nhập đang được chọn, để báo lỗi về một ứng dụng như Microsoft Word cho thấy KeyVi dừng ở đâu. Nhật ký vẫn không chứa nội dung bạn gõ.
+- Nhật ký sức khỏe ứng dụng nay ghi mã định danh của ứng dụng bạn đang dùng mỗi khi KeyVi đổi trạng thái, và khi KeyVi tạm dừng vì không thấy ô nhập chữ, hoặc vẫn gõ tiếp trong Microsoft Word dù Word không báo ô nhập chữ, thì ghi thêm loại ô nhập đang được chọn, để báo lỗi về một ứng dụng như Microsoft Word cho thấy con trỏ đang ở đâu. Nhật ký vẫn không chứa nội dung bạn gõ.
 
 ### Sửa lỗi
 
 - Trong Microsoft Word, bạn nay gõ được tiếng Việt ngay cả khi KeyVi không nhận ra con trỏ đang nằm trong văn bản. Trước đây chữ có thể bị mất dấu cho tới khi bạn khởi động lại KeyVi.
 - Bản KeyVi bạn tự biên dịch từ mã nguồn không còn kiểm tra cập nhật hay tự thay bằng bản phát hành chính thức; chỉ bản phát hành tải từ trang web mới tự cập nhật.
 - Khi KeyVi tạm dừng trong một ứng dụng vì không thấy ô nhập chữ, ví dụ trong Finder, dòng "Vẫn gõ tiếng Việt trong <ứng dụng>" trong menu KeyVi không còn biến mất ngay khi bạn mở menu, nên bạn chỉ cần bấm một lần để KeyVi gõ tiếng Việt lại trong ứng dụng đó. "Báo lỗi..." chọn từ menu đó nay mô tả đúng lần tạm dừng bạn đã thấy.
+
+### Lỗi đã biết
+
+- Nếu bạn đã chọn một chế độ tương thích cho Microsoft Word trong Cài đặt > Ứng dụng, hoặc đã giữ kết quả thử tự động cho Word, KeyVi vẫn có thể tạm dừng trong Word khi không thấy ô nhập chữ. Hãy chọn "Vẫn gõ tiếng Việt trong Microsoft Word" trong menu KeyVi, hoặc đặt lại chế độ tương thích của Word về Tự động.
 
 ## [1.0.1] - 2026-11-22
 
