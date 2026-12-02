@@ -131,7 +131,7 @@ PLT-R201, PLT-R203, PLT-R204, PLT-R301, PLT-R303, PLT-R304, PLT-R305, PLT-R306, 
 | PLT-R383 | Focus snapshot contents | `InputHost/Snapshots/Snapshots.swift` (`FocusedApp.source`) | U | W1-E, W14-P |  |
 | PLT-R384 | AX 100 ms timeout and circuit breaker | `AXCircuitBreaker`, `SystemAXProvider` | U | W1-E |  |
 | PLT-R385 | Never AXEnhancedUserInterface; AXManualAccessibility only by rule | `SystemAXProvider` | L, U, V | W1-E | **Pa** |
-| PLT-R386 | requireTextFocus gating | `HostDecisionMapper`, `HostStateResolver` | U, C (design apps) | W1-E, W1-F1; Pa | **Pa** |
+| PLT-R386 | requireTextFocus gating (Word never gates since 1.0.2, `office.microsoft.word`) | `HostDecisionMapper`, `HostStateResolver`, `compat/rules.json` | U (`HostDecisionMapperTests`, `SeededDataTests`), C (design apps) | W1-E, W1-F1; Pa | **Pa** |
 | PLT-R387 | Secure fields always pass through | `FocusTracker`, `HostStateResolver` | U, I (password field) | W1-E, W1-F1; W2-E2 |  |
 | PLT-R388 | Snapshot via one atomic reference | `RealtimeSupport/SnapshotCell.swift`, ADR 0303 | U, TSan | skeleton (done); W1-A |  |
 | PLT-R389 | Revalidation after shortcuts, Escape, Return, Tab, clicks and in overlays; moved-only reads; `launcher.spotlight` lists the Siri app of macOS 27.2 (amended 15/11/2026) | `KeyPipeline` (`KeyPipeline+Focus.swift`), `FocusTracker` (`FocusCore+Settle.swift`), `compat/rules.json` | U (fake AX; `FocusSpotlightSeededRulesTests` with the shipped rules; `SeededDataTests`, `MatrixTests`), C (`testhost.panel.*`, `testhost.sheet.commandS`, `launcher.spotlight.reopen`, `launcher.spotlight.campo{,.reopen}`) | W8-A, W17-B; Pa | **Pa** |
@@ -252,7 +252,7 @@ PLT-R201, PLT-R203, PLT-R204, PLT-R301, PLT-R303, PLT-R304, PLT-R305, PLT-R306, 
 | PLT-R1203 | Report exclusions (no content) | `DiagnosticsReport` type | U (canary) | W1-A; W1-G (`reportedOverride` projection, ADR 0312) |  |
 | PLT-R1204 | User sees exact report before copying | `BugReportController` | M | W2-C; Pa | **Pa** |
 | PLT-R1205 | "This app misbehaves" guided flow; step 6 keyboard focus (Q43) | `GuidedTestRunner`, diagnostics UI; ShellCore `MisbehavesPanelFocus`, `MisbehavesFocusTracker`, `MisbehavesRetarget`; App `MisbehavesPanel` | U (`MisbehavesFocusTests`), M | W2-C; W5-C; Pa | **Pa** |
-| PLT-R1206 | Metadata-only health events; `tapRecovered` with `recoveryMs` (19/11/2026); `host.state` names the focus owner and, into `paused.noTextFocus`, the gate's AX facts, again when a pause moves to another owner or element (02/12/2026) | `HealthEventLog`, `HealthEvent`, `HostStateContext` | U (`LogEventRenderingTests`, `EarlierSessionHealthTests`, `HostStateLogFieldsTests`, `HostStateLogTests`) | W1-A |  |
+| PLT-R1206 | Metadata-only health events; `tapRecovered` with `recoveryMs` (19/11/2026); `host.state` names the focus owner and, into `paused.noTextFocus`, the gate's AX facts, again when a pause moves to another owner or element, and on a ready line when a rule's `never` relaxed the gate for an element `whenKnown` would block (02/12/2026) | `HealthEventLog`, `HealthEvent`, `HostStateContext` | U (`LogEventRenderingTests`, `EarlierSessionHealthTests`, `HostStateLogFieldsTests`, `HostStateLogTests`) | W1-A |  |
 | PLT-R1207 | Support guidance | `docs/support` | D | docs track |  |
 
 ### Engine requirements with platform-side evidence
@@ -295,7 +295,7 @@ evidence for engine requirements whose behaviour depends on the host (decision 0
 | PRD-R10 | Icon states with VoiceOver labels; warning badge for a missing permission (15/11/2026) | `StatusPresentation`, `Menu` table, assets (`scripts/make-app-icon.py`) | U (`StatusIconTests`, `ShellCatalogTests`, `scripts/tests/test_make_app_icon.py`), M (VoiceOver, pa-retest item 33) | W1-G; W2-F; W17-A; Pa | **Pa** |
 | PRD-R11 | Menu layout | `MenuModel`, `StatusItemController` | U, M | W1-G |  |
 | PRD-R12 | Switch HUD 600 ms, non-activating, Reduce Motion | `SwitchHUDController` | U, M | W1-G; W2-F; Pa | **Pa** |
-| PRD-R13 | Menu opens within 100 ms and never blocks typing; menu callbacks only read state, no permission call on main (15/11/2026) | `StatusItemController`, `AppEnvironment+Shell`, `InputHostController.refreshPermissions` | U (`HostRevocationTests`), I, M | W1-G; W2-E2; W17-A |  |
+| PRD-R13 | Menu opens within 100 ms and never blocks typing; menu callbacks only read state, no permission call on main (15/11/2026); the open menu keeps the status line it opened with, and its override and report use that state (02/12/2026) | `StatusItemController`, `AppEnvironment+Shell`, `InputHostController.refreshPermissions`, `StatusMenuSession` | U (`HostRevocationTests`, `StatusMenuSessionTests`), I, M | W1-G; W2-E2; W17-A |  |
 | PRD-R14 | Toggle tap recogniser rules | `HotkeyRecognizer` | U | W1-E |  |
 | PRD-R15 | Recorder accepts listed chords in any press order | `HotkeyRecorder` | U | W1-E; W2-B (UI) |  |
 | PRD-R16 | Warn about macOS shortcuts, never refuse | `HotkeyRecorder.conflict`, Settings UI | U | W1-E, W2-B |  |

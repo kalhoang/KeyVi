@@ -1,7 +1,7 @@
 {
   "$schema": "../schema/scenario.schema.json",
   "id": "office.microsoft.documents",
-  "targetBundleId": "com.microsoft.Word",
+  "targetBundleId": "com.microsoft.Powerpoint",
   "setup": [
     {
       "action": "launch"

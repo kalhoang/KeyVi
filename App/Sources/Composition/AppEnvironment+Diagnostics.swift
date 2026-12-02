@@ -17,15 +17,14 @@ import ShellCore
 
 extension AppEnvironment {
     func diagnosticsServices() -> DiagnosticsServices {
-        let host = self.host
         let store = settingsStore
         let names = ReportAppNames()
         return DiagnosticsServices(
             brand: brand, reportForDraft: { [unowned self] draft in diagnosticsReport(draft: draft) },
             reportSession: { [unowned self] in reportBuilder() },
             recentApps: { [unowned self] in recentReportApps(names: names) }, appName: { names.name(for: $0) },
-            currentFocus: { host.currentFocus() }, guidedTest: guidedTestServices(), trace: typingTraceServices(),
-            latency: latencyProbeServices(), logsFolder: paths.logs,
+            currentFocus: { [unowned self] in reportFocus() }, guidedTest: guidedTestServices(),
+            trace: typingTraceServices(), latency: latencyProbeServices(), logsFolder: paths.logs,
             applyOverride: { rule in
                 // PLT-R540: a "this app" result keeps the app's "type here anyway" (`UseThisForMeNow`).
                 let commands = SettingsCommands(store: store)
@@ -44,11 +43,20 @@ extension AppEnvironment {
     /// The report of one bug report flow. The host context (focus, decision, permissions, tap, secure input,
     /// input sources, conflicts) is read once, here, before the sheet takes the focus; later choices rebuild from
     /// it, so the focus section keeps naming the field the user was typing in and never this app's own window.
-    /// Settings, metrics and health events stay live.
+    /// Settings, metrics and health events stay live. A flow started from the status menu takes the state, focus
+    /// and rule the menu opened with (PRD-R43, `StatusMenuSession.reportContext`).
     func reportBuilder() -> DiagnosticsServices.ReportBuilder {
         host.rescanConflicts()
-        let context = host.reportContext()
+        let live = host.reportContext()
+        let context = reportUsesMenuCapture ? statusMenuSession.reportContext(live) : live
         return { [unowned self] draft in diagnosticsReport(context: context, draft: draft) }
+    }
+
+    /// The focus a report flow starts from: the one the status menu opened with while a flow started from the menu
+    /// opens (PRD-R43), the live focus otherwise (later reads of the misbehaves panel, PLT-R1205).
+    func reportFocus() -> FocusSnapshot {
+        if reportUsesMenuCapture, let focus = statusMenuSession.capture?.focus { return focus }
+        return host.currentFocus()
     }
 
     private func diagnosticsReport(context: HostReportContext, draft: BugReportDraft?) -> DiagnosticsReport {

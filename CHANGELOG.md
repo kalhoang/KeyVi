@@ -10,6 +10,22 @@ Release headings use the form `## [X.Y.Z] - YYYY-MM-DD` for stable releases and 
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-02
+
+### Changed
+
+- The app health log now names the app in use each time KeyVi changes state, and when KeyVi pauses because it sees no text field, or keeps typing in Microsoft Word while Word reports none, also the type of the focused element, so a bug report about an app such as Microsoft Word shows where the cursor was. The log still contains nothing you type.
+
+### Fixed
+
+- Vietnamese now types in Microsoft Word even when KeyVi cannot tell that the cursor is in the document. Before, letters could come out without marks until KeyVi was restarted.
+- A copy of KeyVi built from the source code no longer checks for updates or replaces itself with the published release; only the release downloaded from the website updates itself.
+- When KeyVi pauses in an app because it sees no text field, for example in Finder, the line "Keep typing Vietnamese in <app>" in the KeyVi menu no longer disappears as soon as you open the menu, so one click lets KeyVi type Vietnamese in that app again. "Report a problem..." chosen from that menu now describes the pause you saw.
+
+### Known issues
+
+- If you chose a compatibility mode for Microsoft Word in Settings > Apps, or kept the result of the guided test for Word, KeyVi can still pause in Word when it sees no text field. Choose "Keep typing Vietnamese in Microsoft Word" in the KeyVi menu, or set Word's compatibility mode back to Automatic.
+
 ## [1.1.0-beta.2] - 2026-11-23
 
 ### Fixed

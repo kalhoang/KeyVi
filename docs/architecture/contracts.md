@@ -2302,17 +2302,18 @@ extension DiagnosticsLogging {
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // What a `host.state` log line names besides the two states (PLT-R1206 amendment of 02/12/2026): the focus owner,
-// and for a pause for no text focus the AX facts the PLT-R386 gate decided on. Metadata only (PLT-R901: bundle
-// IDs, AX roles, rule IDs); the element's identifier, DOM classes, title, value, description, help, placeholder,
-// URL and parents' titles are never part of it.
+// and for a pause for no text focus, or a ready state whose gate a rule relaxed, the AX facts the PLT-R386 gate
+// decided on. Metadata only (PLT-R901: bundle IDs, AX roles, rule IDs); the element's identifier, DOM classes, title,
+// value, description, help, placeholder, URL and parents' titles are never part of it.
 
 public import AppModel
 
-/// The focus owner of a host state change and, for a change into `paused.noTextFocus`, why the gate blocked.
+/// The focus owner of a host state change and, for a change into `paused.noTextFocus`, why the gate blocked (or,
+/// on a ready line, why it would have blocked had a rule not said `never`).
 public struct HostStateContext: Sendable, Hashable {
     /// The focus owner's bundle key (a `sha256:` key for a process without one, PLT-R393); nil when unknown.
     public var bundle: BundleKey?
-    /// Set only for a change into `paused.noTextFocus`.
+    /// Set only for `paused.noTextFocus` and for a ready state whose gate a rule's `never` relaxed (1.0.2).
     public var textFocus: TextFocusFacts?
 
     public init(bundle: BundleKey? = nil, textFocus: TextFocusFacts? = nil) {
@@ -2324,9 +2325,9 @@ public struct HostStateContext: Sendable, Hashable {
     public static let none = HostStateContext()
 }
 
-/// The AX facts of the focused element that made the PLT-R386 gate pause, and the rule's concrete
-/// `requireTextFocus` value. `role` and `subrole` are AX constant strings the app chose; the renderer keeps only a
-/// short ASCII token and writes the drop marker for anything else (PLT-R902).
+/// The AX facts of the focused element that made the PLT-R386 gate pause (or would have under `whenKnown`), and the
+/// rule's concrete `requireTextFocus` value. `role` and `subrole` are AX constant strings the app chose; the renderer
+/// keeps only a short ASCII token and writes the drop marker for anything else (PLT-R902).
 public struct TextFocusFacts: Sendable, Hashable {
     public var axAvailability: AXAvailability
     public var role: String?
@@ -10120,10 +10121,14 @@ public final class InputHostController {
         feed(.diagnosticsPassThrough(on))
     }
 
+    /// The resolved rule of the current focus (PLT-R1202 rule section), read without the rest of the report
+    /// context: the status menu keeps it with the focus it opened with (PRD-R43, `StatusMenuSession`).
+    public func currentDecision() -> ResolvedDecision? { focusTracker.currentDecision() }
+
     /// Data for the diagnostics report (PLT-R1202), metadata only.
     public func reportContext() -> HostReportContext {
         HostReportContext(
-            state: state, focus: currentFocus(), decision: focusTracker.currentDecision(),
+            state: state, focus: currentFocus(), decision: currentDecision(),
             inputSource: channels.snapshots.inputSource.load(),
             enabledSources: dependencies.inputSources.enabledSources(),
             secureInput: channels.snapshots.secureInput.load(),
@@ -13288,6 +13293,10 @@ final class AppEnvironment {
     /// PRD-R43: the "tap re-enabled" line stays in the status menu for a while after an instability notice.
     var tapReenabledUntil: Date?
     var lastMenuRefresh: Date?
+    /// PRD-R43, PLT-R540: what the status menu opened with; its line, override and report act on it.
+    var statusMenuSession = StatusMenuSession()
+    /// True only while a report flow started from the status menu reads its host context.
+    var reportUsesMenuCapture = false
     /// Health of the last permission status the shell saw, to show the permission screen once per loss (PRD-R42).
     var lastPermissionHealth: PermissionStatus.Health?
     /// TCC requests the user started (prompt, Input Monitoring request, reset): never on the main thread, which
@@ -13502,7 +13511,7 @@ extension AppEnvironment: LaunchSteps {
 
     func showShell(settings: SettingsState, safeMode: Bool) {
         let item = StatusItemController(language: language, actions: self, appName: brand.displayName) {
-            [unowned self] in menuModel()
+            [unowned self] request in menuModel(request)
         }
         statusItem = item
         switchHUD = SwitchHUDController(language: language)
@@ -13560,6 +13569,18 @@ protocol StatusMenuActions: AnyObject {
     func checkForUpdates()
     func openDonation()
     func performStatusAction(_ action: StatusLine.Action)
+    /// The menu closed; the next state change no longer rebuilds it (`StatusMenuSession`).
+    func statusMenuDidClose()
+}
+
+/// Why the controller asks for the menu model (PRD-R43, PLT-R540, `StatusMenuSession`).
+enum StatusMenuRequest {
+    /// The menu is about to open: build it and capture what it shows.
+    case open
+    /// The open menu's state changed: rebuild it, keeping the status line it opened with.
+    case rebuild
+    /// The live model without opening the menu (click to toggle reads the mode).
+    case current
 }
 
 @MainActor
@@ -13567,7 +13588,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private let statusItem: NSStatusItem
     private let menu = NSMenu()
     private let language: InterfaceLanguageModel
-    private let menuModel: @MainActor () -> MenuModel
+    private let menuModel: @MainActor (StatusMenuRequest) -> MenuModel
     private weak var actions: (any StatusMenuActions)?
     private var iconState: StatusIconState = .notWorking
     private var labelKey: String?
@@ -13591,7 +13612,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     /// display name for the icon's hint, so an icon update never builds the menu model.
     init(
         language: InterfaceLanguageModel, actions: any StatusMenuActions, appName: String,
-        menuModel: @escaping @MainActor () -> MenuModel
+        menuModel: @escaping @MainActor (StatusMenuRequest) -> MenuModel
     ) {
         self.language = language
         self.actions = actions
@@ -13616,13 +13637,14 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     /// `accessibilityLabelKey` from `StatusPresentation.accessibilityLabelKey(icon:state:)` keeps the VoiceOver
     /// label truthful for states that share a glyph (PLT-R211). The warning badge of a missing permission shows on
-    /// the next draw (decision 0005, 15/11/2026); while the menu is open its items follow the new state too.
+    /// the next draw (decision 0005, 15/11/2026); while the menu is open its items follow the new state too, except
+    /// the status line it opened with (`StatusMenuRequest.rebuild`, PRD-R43, PLT-R540).
     func show(_ state: StatusIconState, accessibilityLabelKey: String?) {
         let changed = state != iconState || accessibilityLabelKey != labelKey
         iconState = state
         labelKey = accessibilityLabelKey
         applyIcon()
-        if changed, menuIsOpen { rebuildItems(menuModel()) }
+        if changed, menuIsOpen { rebuildItems(menuModel(.rebuild)) }
     }
 
     /// D16: primary click toggles when enabled; the menu then opens on secondary click.
@@ -13632,10 +13654,14 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         statusItem.button?.sendAction(on: enabled ? [.leftMouseUp, .rightMouseUp] : [.leftMouseUp])
     }
 
-    func menuNeedsUpdate(_ menu: NSMenu) { rebuildItems(menuModel()) }
+    func menuNeedsUpdate(_ menu: NSMenu) { rebuildItems(menuModel(.open)) }
 
     func menuWillOpen(_ menu: NSMenu) { menuIsOpen = true }
-    func menuDidClose(_ menu: NSMenu) { menuIsOpen = false }
+
+    func menuDidClose(_ menu: NSMenu) {
+        menuIsOpen = false
+        actions?.statusMenuDidClose()
+    }
 
     /// Reads the model only (PRD-R13: no waiting on main while the menu tracks keyboard and mouse).
     private func rebuildItems(_ model: MenuModel) {
@@ -13694,7 +13720,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             statusItem.button?.performClick(nil)
             statusItem.menu = nil
         } else {
-            actions?.setMode(menuModel().mode.toggled)
+            actions?.setMode(menuModel(.current).mode.toggled)
         }
     }
 

@@ -113,7 +113,7 @@ extension InputHostController {
             onEvent?(.focusChanged(bundle: key.bundle, rule: key.rule))
         }
         guard resolved != state else {
-            logPauseContextChange(focus: focus)
+            logContextChange(focus: focus)
             return
         }
         let previous = state
@@ -129,11 +129,13 @@ extension InputHostController {
     /// PLT-R1206 amendment of 02/12/2026: `paused.noTextFocus` has no payload, so a pause that moves to another
     /// owner, or to another element of the same owner, is no state change. It still gets a line (`from` equal to
     /// `to`) when the owner or the gate's facts would read differently, so the log never keeps naming the previous
-    /// app. Deduplicated against the last line; main thread only.
-    private func logPauseContextChange(focus: FocusSnapshot) {
+    /// app. The same holds for a ready state whose gate a rule relaxed (`HostStateContext.relaxedGate`), and for the
+    /// first line after such a line, so an episode where `whenKnown` would have paused is logged with its end.
+    /// A plain switch between ready apps still writes nothing. Deduplicated against the last line; main thread only.
+    private func logContextChange(focus: FocusSnapshot) {
         let code = state.code
-        guard code == .paused(.noTextFocus) else { return }
         let context = HostStateContext.line(to: code, focus: focus)
+        guard context.textFocus != nil || lastStateContext.textFocus != nil else { return }
         guard !context.logsTheSameFields(as: lastStateContext) else { return }
         lastStateContext = context
         dependencies.logger.log(.hostState(from: code, to: code, context: context), level: .info)

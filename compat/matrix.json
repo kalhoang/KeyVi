@@ -10,7 +10,7 @@
     { "bundleId": "com.apple.Notes", "displayName": "Notes", "category": "notes", "tier": 1, "status": "notVerified", "issues": [] },
     { "bundleId": "com.apple.TextEdit", "displayName": "TextEdit", "category": "notes", "tier": 1, "status": "notVerified", "issues": [] },
     { "bundleId": "com.apple.iWork.Pages", "displayName": "Pages", "category": "office", "tier": 1, "status": "notVerified", "issues": [] },
-    { "bundleId": "com.microsoft.Word", "displayName": "Microsoft Word", "category": "office", "tier": 1, "ruleId": "office.microsoft.documents", "status": "notVerified", "issues": [] },
+    { "bundleId": "com.microsoft.Word", "displayName": "Microsoft Word", "category": "office", "tier": 1, "ruleId": "office.microsoft.word", "status": "notVerified", "issues": [] },
     { "bundleId": "com.microsoft.Excel", "displayName": "Microsoft Excel", "category": "office", "tier": 1, "ruleId": "office.excel.cellEditor", "status": "notVerified", "note": { "vi": "Khi Excel gợi ý tự động trong ô, phần chữ được gợi ý có thể còn lại sau khi bạn gõ dấu (ví dụ ra DĐức thay vì Đức). Nếu gặp, hãy xóa phần chữ thừa.", "en": "When Excel suggests an entry in a cell, the suggested text can stay after you type a tone mark (for example DĐức instead of Đức). Delete the extra text if this happens." }, "issues": [] },
     { "bundleId": "com.microsoft.Powerpoint", "displayName": "Microsoft PowerPoint", "category": "office", "tier": 1, "ruleId": "office.microsoft.documents", "status": "notVerified", "issues": [] },
     { "bundleId": "com.microsoft.Outlook", "displayName": "Microsoft Outlook", "category": "office", "tier": 1, "ruleId": "office.microsoft.documents", "status": "notVerified", "issues": [] },
