@@ -223,7 +223,7 @@
           { "type": "scenario", "ref": "compat/office-documents" }
         ],
         "tested": [{ "app": "Microsoft Word", "appVersion": "VERIFY", "macOS": "VERIFY", "date": "VERIFY", "result": "pass" }],
-        "notes": "Split out of office.microsoft.documents in 1.0.2 with the same action except requireTextFocus never (the action the status menu's 'type Vietnamese anyway' line writes as a user override, PLT-R540). Strategy, fallback and verifyReentry stay pinned so a change of defaults cannot silently affect Word. Which role Word reports is not known yet; 1.0.2 logs it (PLT-R1206). VERIFY Word AutoComplete. The tested entry is a placeholder: no one has typed in Word with 1.0.2 yet, and it awaits the reporter's check of 1.0.2.",
+        "notes": "Split out of office.microsoft.documents in 1.0.2 with the same action except requireTextFocus never (the action the status menu's 'type Vietnamese anyway' line writes as a user override, PLT-R540). Strategy, fallback and verifyReentry stay pinned so a change of defaults cannot silently affect Word. Which role Word reports is not known yet; 1.0.2 logs it on a host.state line that stays ready whenever whenKnown would have paused (PLT-R1206). VERIFY Word AutoComplete. The tested entry is a placeholder: no one has typed in Word with 1.0.2 yet, and it awaits the reporter's check of 1.0.2.",
         "addedIn": "1.0.2",
         "reviewBy": "2027-06-01"
       },
