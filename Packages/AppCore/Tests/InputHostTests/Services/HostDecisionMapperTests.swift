@@ -4,6 +4,7 @@
 
 import AppModel
 import CompatRules
+import Foundation
 import Injection
 import Testing
 
@@ -32,6 +33,27 @@ private func field(
     FieldContext(
         axAvailability: availability, role: role, subrole: subrole, identifier: nil, domClasses: [], editable: editable,
         secure: subrole == "AXSecureTextField")
+}
+
+/// The repository's compat/rules.json, as shipped in the app bundle.
+private enum ShippedRules {
+    static func ruleSet() throws -> RuleSet {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()  // Services
+            .deletingLastPathComponent()  // InputHostTests
+            .deletingLastPathComponent()  // Tests
+            .deletingLastPathComponent()  // AppCore
+            .deletingLastPathComponent()  // Packages
+            .deletingLastPathComponent()  // repository root
+        let document = try RulesLoader.decode(Data(contentsOf: root.appendingPathComponent("compat/rules.json")))
+        return try RuleSet(document: document, overrides: [], optedIn: [])
+    }
+
+    static func context(bundle: String, field: FieldContext) -> MatchContext {
+        MatchContext(
+            bundle: BundleKey(rawValue: bundle), appVersion: LooseVersion("16.0"), macOS: LooseVersion("27.1")!,
+            engine: .native, role: field.role, subrole: field.subrole, editable: field.editable)
+    }
 }
 
 @Suite("HostDecisionMapper and text-focus gate (PLT-R386, PLT-R387)")
@@ -137,6 +159,26 @@ struct HostDecisionMapperTests {
         #expect(TextFocusGate.blocks(.always, field: field(role: "AXTextField", availability: .unavailable)))
         #expect(!TextFocusGate.blocks(.never, field: field(role: "AXButton")))
         #expect(!TextFocusGate.blocks(.byEngine, field: field(role: "AXButton")))
+    }
+
+    /// PLT-R386 (1.0.1 user report of 02/12/2026): with the shipped rules, Word keeps typing Vietnamese when its
+    /// Accessibility focus names an element that is not text, while PowerPoint with the same element still pauses
+    /// for no text focus (a synthetic Backspace there could delete a slide or shape).
+    @Test func wordDoesNotPauseOnANonTextElementButPowerPointDoes() throws {
+        let rules = try ShippedRules.ruleSet()
+        let group = field(role: "AXGroup", editable: false)
+        let word = HostDecisionMapper.map(
+            rules.resolve(ShippedRules.context(bundle: "com.microsoft.Word", field: group)), engine: .native,
+            optedIntoPaste: false)
+        #expect(word.rule == RuleID(rawValue: "office.microsoft.word"))
+        #expect(word.requireTextFocus == .never)
+        #expect(TextFocusGate.pause(field: group, decision: word) == nil)
+        let powerPoint = HostDecisionMapper.map(
+            rules.resolve(ShippedRules.context(bundle: "com.microsoft.Powerpoint", field: group)), engine: .native,
+            optedIntoPaste: false)
+        #expect(powerPoint.rule == RuleID(rawValue: "office.microsoft.documents"))
+        #expect(powerPoint.requireTextFocus == .whenKnown)
+        #expect(TextFocusGate.pause(field: group, decision: powerPoint) == .noTextFocus)
     }
 
     @Test func pausePrecedenceSecureFieldThenPassThroughThenTextFocus() {

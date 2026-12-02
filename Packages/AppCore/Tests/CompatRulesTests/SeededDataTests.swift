@@ -113,6 +113,38 @@ import Testing
         ) {
             $0.requireTextFocus == .whenKnown && $0.strategy == .backspaceReplace
         },
+        // PLT-R386 (1.0.1 user report of 02/12/2026): Word's Accessibility focus sometimes names an element that is
+        // not a text role, and the gate paused KeyVi there, so Word never gates on text focus. The other Office apps
+        // keep `whenKnown`: a synthetic Backspace while a slide, shape or cell is focused could delete it.
+        .init(
+            label: "Word never gates on text focus",
+            context: Build.context(bundle: "com.microsoft.Word", role: "AXGroup", editable: false),
+            rule: "office.microsoft.word"
+        ) {
+            $0.requireTextFocus == .never && $0.strategy == .backspaceReplace && $0.fallback == [.passThrough]
+                && $0.verifyReentry == .whenReadable
+        },
+        .init(
+            label: "Word's document text uses the Word rule",
+            context: Build.context(bundle: "com.microsoft.Word", role: "AXTextArea"), rule: "office.microsoft.word"
+        ) {
+            $0.requireTextFocus == .never && $0.strategy == .backspaceReplace
+        },
+        .init(
+            label: "PowerPoint keeps the text-focus gate",
+            context: Build.context(bundle: "com.microsoft.Powerpoint", role: "AXGroup"),
+            rule: "office.microsoft.documents"
+        ) {
+            $0.requireTextFocus == .whenKnown && $0.strategy == .backspaceReplace && $0.fallback == [.passThrough]
+                && $0.verifyReentry == .whenReadable
+        },
+        .init(
+            label: "Outlook keeps the text-focus gate",
+            context: Build.context(bundle: "com.microsoft.Outlook", role: "AXGroup"),
+            rule: "office.microsoft.documents"
+        ) {
+            $0.requireTextFocus == .whenKnown && $0.strategy == .backspaceReplace
+        },
         .init(
             label: "LibreOffice pacing", context: Build.context(bundle: "org.libreoffice.script"),
             rule: "office.libreoffice.pacing"
@@ -219,6 +251,26 @@ import Testing
         #expect(decision.rule == expectation.rule.map(ruleID))
         #expect(decision.tieLoser == nil)
         #expect(expectation.check(decision))
+    }
+
+    /// PLT-R386, PLT-R501 (1.0.1 user report of 02/12/2026): Word has its own rule and is no longer one of the
+    /// Office rule's apps; PowerPoint, Outlook and Excel stay there.
+    @Test func wordIsSplitOutOfTheOfficeRule() throws {
+        let rules = try Build.seededDocument().rules
+        let office = try #require(rules.first { $0.id == ruleID("office.microsoft.documents") })
+        let word = try #require(rules.first { $0.id == ruleID("office.microsoft.word") })
+        #expect(
+            office.match.bundleIds == [
+                bundleKey("com.microsoft.Powerpoint"), bundleKey("com.microsoft.Outlook"),
+                bundleKey("com.microsoft.Excel"),
+            ])
+        #expect(word.match.bundleIds == [bundleKey("com.microsoft.Word")])
+        #expect(word.action.requireTextFocus == .never)
+        guard case .shipped(let provenance)? = word.provenance else {
+            Issue.record("the Word rule has no shipped provenance")
+            return
+        }
+        #expect(provenance.addedIn == "1.0.2")
     }
 
     /// PLT-R407, PLT-R424: the only forward delete a shipped rule can request is `inlineCompletion: forwardDelete` in a

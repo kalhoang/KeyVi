@@ -1,7 +1,7 @@
 {
   "$schema": "./schema/rules.schema.json",
   "schemaVersion": 1,
-  "rulesetVersion": "2026.11.9",
+  "rulesetVersion": "2026.12.0",
   "defaults": {
     "strategy": "backspaceReplace",
     "params": { "unicodeChunk": 1, "interEventDelayUs": 0, "postDeleteSettleUs": 0, "firstEditDelayUs": 0, "inlineCompletion": "none" },
@@ -186,9 +186,9 @@
     },
     {
       "id": "office.microsoft.documents",
-      "summary": "Microsoft Office: backspace-only replacement with re-entry verification",
+      "summary": "Microsoft PowerPoint, Outlook and Excel: backspace-only replacement with re-entry verification",
       "match": {
-        "bundleIds": ["com.microsoft.Word", "com.microsoft.Powerpoint", "com.microsoft.Outlook", "com.microsoft.Excel"]
+        "bundleIds": ["com.microsoft.Powerpoint", "com.microsoft.Outlook", "com.microsoft.Excel"]
       },
       "action": {
         "strategy": "backspaceReplace",
@@ -199,12 +199,35 @@
       "provenance": {
         "reason": "Outlook deleted the character after the caret and AutoCorrect rewrote words in public reports; edits stay backspace-only and re-entry is verified before a previous word is edited.",
         "evidence": [{ "type": "scenario", "ref": "compat/office-documents" }],
-        "tested": [{ "app": "Microsoft Word", "appVersion": "VERIFY", "macOS": "VERIFY", "date": "VERIFY", "result": "pass" }],
-        "notes": "The values equal the defaults for native apps on purpose and are pinned so a change of defaults cannot silently affect Office. VERIFY Office AX exposure and Word AutoComplete. The tested entry is a placeholder until the scenario passes.",
+        "tested": [{ "app": "Microsoft PowerPoint", "appVersion": "VERIFY", "macOS": "VERIFY", "date": "VERIFY", "result": "pass" }],
+        "notes": "The values equal the defaults for native apps on purpose and are pinned so a change of defaults cannot silently affect Office. requireTextFocus stays whenKnown here: a synthetic Backspace while a slide, shape or cell is focused could delete it. Microsoft Word left this rule in 1.0.2 for office.microsoft.word, which never gates on text focus (1.0.1 user report of 2026-12-02). VERIFY Office AX exposure. The tested entry is a placeholder until the scenario passes.",
         "addedIn": "1.0.0",
         "reviewBy": "2027-05-01"
       },
       "test": { "scenario": "office.microsoft.documents", "automation": "manual" }
+    },
+    {
+      "id": "office.microsoft.word",
+      "summary": "Microsoft Word: backspace-only replacement with re-entry verification, no text-focus gating",
+      "match": { "bundleIds": ["com.microsoft.Word"] },
+      "action": {
+        "strategy": "backspaceReplace",
+        "fallback": ["passThrough"],
+        "requireTextFocus": "never",
+        "verifyReentry": "whenReadable"
+      },
+      "provenance": {
+        "reason": "Word's Accessibility focus intermittently names an element that is not a text role while the cursor is in the document; under requireTextFocus whenKnown the text-focus gate paused Vietnamese typing there (paused.noTextFocus) and letters came out without marks until the input method was restarted.",
+        "evidence": [
+          { "type": "report", "ref": "1.0.1 user report of 2026-12-02: Vietnamese stopped in Word until the input method was restarted, and the diagnostics log showed frequent paused.noTextFocus episodes (1.0.1 logs neither the app nor the role)" },
+          { "type": "scenario", "ref": "compat/office-documents" }
+        ],
+        "tested": [{ "app": "Microsoft Word", "appVersion": "VERIFY", "macOS": "VERIFY", "date": "VERIFY", "result": "pass" }],
+        "notes": "Split out of office.microsoft.documents in 1.0.2 with the same action except requireTextFocus never (the action the status menu's 'type Vietnamese anyway' line writes as a user override, PLT-R540). Strategy, fallback and verifyReentry stay pinned so a change of defaults cannot silently affect Word. Which role Word reports is not known yet; 1.0.2 logs it (PLT-R1206). VERIFY Word AutoComplete. The tested entry is a placeholder: no one has typed in Word with 1.0.2 yet, and it awaits the reporter's check of 1.0.2.",
+        "addedIn": "1.0.2",
+        "reviewBy": "2027-06-01"
+      },
+      "test": { "scenario": "office.microsoft.word", "automation": "manual" }
     },
     {
       "id": "office.libreoffice.pacing",

@@ -17,6 +17,8 @@ import Testing
 struct HostStateLogTests {
     static let powerPointPID: Int32 = 6_161
     static let powerPoint = "com.microsoft.Powerpoint"
+    static let wordPID: Int32 = 6_162
+    static let word = "com.microsoft.Word"
     static let canary = "KAL7731"
 
     /// An element that is not a text role and not editable, as Word's document in a user's 1.0.1 log. The
@@ -76,6 +78,17 @@ struct HostStateLogTests {
                 "editable": .string("false"), "requireTextFocus": .string("whenKnown"),
                 "rule": .string("office.microsoft.documents"),
             ])
+    }
+
+    /// PLT-R386 (1.0.1 user report of 02/12/2026): with the shipped rules, Word's non-text element does not pause,
+    /// so no pause line is written for Word and it stays ready for Vietnamese.
+    @Test func wordWithANonTextElementStaysReady() async throws {
+        let rig = HostRig()
+        await rig.start()
+        defer { rig.stop() }
+        Self.focusApp(rig, pid: Self.wordPID, bundle: Self.word)
+        #expect(rig.controller.state == .ready(.vietnamese))
+        #expect(!Self.hostStateLines(rig).contains { $0.to == .paused(.noTextFocus) })
     }
 
     @Test func everyLineNamesTheOwnerAndOnlyTheNoTextFocusPauseCarriesAXFacts() async throws {
