@@ -21,6 +21,18 @@ protocol StatusMenuActions: AnyObject {
     func checkForUpdates()
     func openDonation()
     func performStatusAction(_ action: StatusLine.Action)
+    /// The menu closed; the next state change no longer rebuilds it (`StatusMenuSession`).
+    func statusMenuDidClose()
+}
+
+/// Why the controller asks for the menu model (PRD-R43, PLT-R540, `StatusMenuSession`).
+enum StatusMenuRequest {
+    /// The menu is about to open: build it and capture what it shows.
+    case open
+    /// The open menu's state changed: rebuild it, keeping the status line it opened with.
+    case rebuild
+    /// The live model without opening the menu (click to toggle reads the mode).
+    case current
 }
 
 @MainActor
@@ -28,7 +40,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private let statusItem: NSStatusItem
     private let menu = NSMenu()
     private let language: InterfaceLanguageModel
-    private let menuModel: @MainActor () -> MenuModel
+    private let menuModel: @MainActor (StatusMenuRequest) -> MenuModel
     private weak var actions: (any StatusMenuActions)?
     private var iconState: StatusIconState = .notWorking
     private var labelKey: String?
@@ -52,7 +64,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     /// display name for the icon's hint, so an icon update never builds the menu model.
     init(
         language: InterfaceLanguageModel, actions: any StatusMenuActions, appName: String,
-        menuModel: @escaping @MainActor () -> MenuModel
+        menuModel: @escaping @MainActor (StatusMenuRequest) -> MenuModel
     ) {
         self.language = language
         self.actions = actions
@@ -77,13 +89,14 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     /// `accessibilityLabelKey` from `StatusPresentation.accessibilityLabelKey(icon:state:)` keeps the VoiceOver
     /// label truthful for states that share a glyph (PLT-R211). The warning badge of a missing permission shows on
-    /// the next draw (decision 0005, 15/11/2026); while the menu is open its items follow the new state too.
+    /// the next draw (decision 0005, 15/11/2026); while the menu is open its items follow the new state too, except
+    /// the status line it opened with (`StatusMenuRequest.rebuild`, PRD-R43, PLT-R540).
     func show(_ state: StatusIconState, accessibilityLabelKey: String?) {
         let changed = state != iconState || accessibilityLabelKey != labelKey
         iconState = state
         labelKey = accessibilityLabelKey
         applyIcon()
-        if changed, menuIsOpen { rebuildItems(menuModel()) }
+        if changed, menuIsOpen { rebuildItems(menuModel(.rebuild)) }
     }
 
     /// D16: primary click toggles when enabled; the menu then opens on secondary click.
@@ -93,10 +106,14 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         statusItem.button?.sendAction(on: enabled ? [.leftMouseUp, .rightMouseUp] : [.leftMouseUp])
     }
 
-    func menuNeedsUpdate(_ menu: NSMenu) { rebuildItems(menuModel()) }
+    func menuNeedsUpdate(_ menu: NSMenu) { rebuildItems(menuModel(.open)) }
 
     func menuWillOpen(_ menu: NSMenu) { menuIsOpen = true }
-    func menuDidClose(_ menu: NSMenu) { menuIsOpen = false }
+
+    func menuDidClose(_ menu: NSMenu) {
+        menuIsOpen = false
+        actions?.statusMenuDidClose()
+    }
 
     /// Reads the model only (PRD-R13: no waiting on main while the menu tracks keyboard and mouse).
     private func rebuildItems(_ model: MenuModel) {
@@ -155,7 +172,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             statusItem.button?.performClick(nil)
             statusItem.menu = nil
         } else {
-            actions?.setMode(menuModel().mode.toggled)
+            actions?.setMode(menuModel(.current).mode.toggled)
         }
     }
 

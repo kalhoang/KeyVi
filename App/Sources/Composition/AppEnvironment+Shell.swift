@@ -96,15 +96,35 @@ extension AppEnvironment {
     /// PRD-R13: rebuilt when the menu opens; secure input and permissions are checked at that moment
     /// (PLT-R395, PLT-R721). Nothing here waits: the permission check runs off the main thread and its answer
     /// updates the icon and the open menu (PLT-R730, the incident of 15/11/2026).
-    func menuModel() -> MenuModel {
+    /// PRD-R43, PLT-R540: the click that opens the menu asks for focus reads (PLT-R389) that can end
+    /// `paused(noTextFocus)` while the menu tracks, so the open menu keeps the status line it opened with
+    /// (`StatusMenuSession`); the model, the capture and the line are built from one read of state and focus.
+    func menuModel(_ request: StatusMenuRequest) -> MenuModel {
         refreshForMenu()
+        let state = host.state
+        let focus = host.currentFocus()
+        let live = menuModel(state: state, focus: focus)
+        switch request {
+        case .open:
+            return statusMenuSession.open(
+                StatusMenuCapture(model: live, state: state, focus: focus, decision: host.currentDecision()))
+        case .rebuild:
+            return statusMenuSession.refresh(live, state: state)
+        case .current:
+            return live
+        }
+    }
+
+    func statusMenuDidClose() { statusMenuSession.close() }
+
+    private func menuModel(state: HostState, focus: FocusSnapshot) -> MenuModel {
         let effective = settings.effective
         let localizer = language.localizer
         return MenuModel(
-            statusLine: statusLine(), mode: displayedMode(),
+            statusLine: statusLine(state: state, focus: focus), mode: displayedMode(state: state, focus: focus),
             toggleHotkeyDisplay: HotkeyDisplay.string(
                 for: effective.toggleHotkey, localizer: localizer),
-            method: effective.typingMethod, frontmostApp: frontmostMenu(), appName: brand.displayName,
+            method: effective.typingMethod, frontmostApp: frontmostMenu(focus), appName: brand.displayName,
             updateCheckEnabled: updater?.canCheckForUpdates ?? false)
     }
 
@@ -119,33 +139,31 @@ extension AppEnvironment {
         _ = host.refreshPermissions()
     }
 
-    private func statusLine() -> StatusLine? {
-        let state = host.state
+    private func statusLine(state: HostState, focus: FocusSnapshot) -> StatusLine? {
         var holderHint: String?
         if case .paused(.secureInput(let holder?)) = state { holderHint = holder.hintKey }
         let recentlyReenabled = tapReenabledUntil.map { $0 > Date() } ?? false
         return StatusLine.forState(
-            state, holderHintKey: holderHint, appName: brand.displayName, frontmostApp: frontmostStatus(),
+            state, holderHintKey: holderHint, appName: brand.displayName, frontmostApp: frontmostStatus(focus),
             tapRecentlyReenabled: recentlyReenabled,
             onboardingCompleted: settings.user.onboarding.completedVersion != nil, safeMode: safeMode,
             storeNotices: settings.notices)
     }
 
-    private func displayedMode() -> TypingMode {
-        if case .ready(let mode) = host.state { return mode }
-        return host.currentFocus().mode
+    private func displayedMode(state: HostState, focus: FocusSnapshot) -> TypingMode {
+        if case .ready(let mode) = state { return mode }
+        return focus.mode
     }
 
-    private func frontmostMenu() -> MenuModel.FrontmostAppMenu? {
-        let focus = host.currentFocus()
+    private func frontmostMenu(_ focus: FocusSnapshot) -> MenuModel.FrontmostAppMenu? {
         guard let app = focus.app else { return nil }
         return MenuModel.FrontmostAppMenu(
             bundle: app.bundle, displayName: displayName(of: app), rule: frontmostRule(focus) ?? .remember)
     }
 
     /// PRD-R43 "App in Known limitation list": the frontmost app's matrix row.
-    private func frontmostStatus() -> FrontmostAppStatus? {
-        guard let app = host.currentFocus().app else { return nil }
+    private func frontmostStatus(_ focus: FocusSnapshot) -> FrontmostAppStatus? {
+        guard let app = focus.app else { return nil }
         return FrontmostAppStatus(
             bundle: app.bundle, displayName: displayName(of: app), matrix: matrix, today: Date(),
             language: language.localizer.language, siteURL: brand.siteURL)
@@ -184,8 +202,12 @@ extension AppEnvironment: StatusMenuActions {
     /// Settings' report items: the bug report sheet, pre-filled with the Apps pane's app (PRD-R37).
     func reportProblemFromSettings(for bundle: BundleKey?) { openReport(for: bundle, origin: .settings) }
 
+    /// PRD-R43: a report started from the status menu describes what the menu opened with (`reportFocus()`,
+    /// `reportBuilder()`), not the state the menu's own click left behind; from Settings it reads the live host.
     private func openReport(for bundle: BundleKey?, origin: DiagnosticsNavigation.Origin) {
-        let focused = host.currentFocus().app?.bundle
+        reportUsesMenuCapture = origin == .menu
+        defer { reportUsesMenuCapture = false }
+        let focused = reportFocus().app?.bundle
         switch DiagnosticsNavigation.destination(
             reportProblemFor: bundle, lastFrontmost: focused, safeMode: safeMode, origin: origin)
         {
@@ -218,9 +240,11 @@ extension AppEnvironment: StatusMenuActions {
     }
 
     /// PLT-R540: one click adds `requireTextFocus: never` to this app's one user override (a compatibility mode
-    /// chosen in the Apps pane is kept, PLT-R520); it applies on the next keystroke.
+    /// chosen in the Apps pane is kept, PLT-R520); it applies on the next keystroke. The strategy kept is the one
+    /// of the focus the menu opened with, the element that paused the app the line names (`StatusMenuSession`).
     private func addTextFocusOverride(for bundle: BundleKey) {
-        let strategy = host.currentFocus().decision.plan.strategy
+        let focus = statusMenuSession.focusForOverride(of: bundle) ?? host.currentFocus()
+        let strategy = focus.decision.plan.strategy
         let commands = SettingsCommands(store: settingsStore)
         Task { _ = await commands.typeHereAnyway(for: bundle, strategy: strategy, at: Date()) }
     }
@@ -277,7 +301,7 @@ extension AppEnvironment: StatusMenuActions {
             Task { await store.exitSafeMode() }
             safeMode = false
         case .report:
-            diagnosticsController().openBugReport(preselected: host.currentFocus().app?.bundle)
+            diagnosticsController().openBugReport(preselected: reportFocus().app?.bundle)
         case .later:
             break
         }

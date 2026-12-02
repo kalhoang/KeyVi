@@ -59,6 +59,10 @@ final class AppEnvironment {
     /// PRD-R43: the "tap re-enabled" line stays in the status menu for a while after an instability notice.
     var tapReenabledUntil: Date?
     var lastMenuRefresh: Date?
+    /// PRD-R43, PLT-R540: what the status menu opened with; its line, override and report act on it.
+    var statusMenuSession = StatusMenuSession()
+    /// True only while a report flow started from the status menu reads its host context.
+    var reportUsesMenuCapture = false
     /// Health of the last permission status the shell saw, to show the permission screen once per loss (PRD-R42).
     var lastPermissionHealth: PermissionStatus.Health?
     /// TCC requests the user started (prompt, Input Monitoring request, reset): never on the main thread, which
@@ -273,7 +277,7 @@ extension AppEnvironment: LaunchSteps {
 
     func showShell(settings: SettingsState, safeMode: Bool) {
         let item = StatusItemController(language: language, actions: self, appName: brand.displayName) {
-            [unowned self] in menuModel()
+            [unowned self] request in menuModel(request)
         }
         statusItem = item
         switchHUD = SwitchHUDController(language: language)
