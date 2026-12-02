@@ -8,6 +8,8 @@ Mỗi phiên bản ghi đầy đủ các thay đổi ở đây. Cửa sổ cập
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-02
+
 ### Thay đổi
 
 - Nhật ký sức khỏe ứng dụng nay ghi mã định danh của ứng dụng bạn đang dùng mỗi khi KeyVi đổi trạng thái, và khi KeyVi tạm dừng vì không thấy ô nhập chữ, hoặc vẫn gõ tiếp trong Microsoft Word dù Word không báo ô nhập chữ, thì ghi thêm loại ô nhập đang được chọn, để báo lỗi về một ứng dụng như Microsoft Word cho thấy con trỏ đang ở đâu. Nhật ký vẫn không chứa nội dung bạn gõ.
