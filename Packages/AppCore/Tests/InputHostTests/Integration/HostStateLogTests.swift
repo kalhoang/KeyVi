@@ -91,6 +91,102 @@ struct HostStateLogTests {
         #expect(!Self.hostStateLines(rig).contains { $0.to == .paused(.noTextFocus) })
     }
 
+    static let textArea = FocusAttributes(
+        role: "AXTextArea", subrole: nil, identifier: nil, domClasses: [], editable: true, ancestorRoles: [],
+        documentURL: nil, windowTitle: nil)
+
+    /// What Word's line names for the non-text element under its shipped rule, which does not gate (1.0.2).
+    static let wordGateFacts = TextFocusFacts(
+        axAvailability: .available, role: "AXGroup", subrole: nil, editable: false, requireTextFocus: .never,
+        rule: RuleID(rawValue: "office.microsoft.word"))
+
+    static func focusWordElement(_ rig: HostRig, attributes: FocusAttributes, element: UInt16) {
+        rig.ax.focus(pid: wordPID, attributes: attributes, notify: .focusedElementChanged, element: element)
+        rig.settle()
+    }
+
+    /// PLT-R1206 amendment of 02/12/2026 (1.0.2 review): Word no longer pauses, but the element that would have
+    /// paused it under the native default (`whenKnown`) is still logged, on a line that stays ready, so the
+    /// reporter's next log shows which role Word names.
+    @Test func wordStaysReadyAndTheLogNamesTheElementThatWouldHavePausedIt() async throws {
+        let rig = HostRig()
+        await rig.start()
+        defer { rig.stop() }
+        let before = Self.hostStateLines(rig).count
+        Self.focusApp(rig, pid: Self.wordPID, bundle: Self.word)
+        #expect(rig.controller.state == .ready(.vietnamese))
+        let lines = Self.hostStateLines(rig)
+        #expect(lines.count == before + 1, "one line for Word's non-text element")
+        let last = try #require(lines.last)
+        #expect(last.from == .readyVietnamese && last.to == .readyVietnamese)
+        #expect(
+            last.context == HostStateContext(bundle: BundleKey(rawValue: Self.word), textFocus: Self.wordGateFacts))
+        let json = try Self.jsonLine(.hostState(from: last.from, to: last.to, context: last.context))
+        #expect(json.contains("\"role\":\"AXGroup\"") && json.contains("\"requireTextFocus\":\"never\""))
+    }
+
+    /// The end of such an episode is logged once (back to text, or to another app); ready lines without gate facts
+    /// still do not follow every app switch.
+    @Test func leavingAnElementThatWouldHavePausedIsLoggedOnce() async throws {
+        let rig = HostRig()
+        await rig.start()
+        defer { rig.stop() }
+        let word = BundleKey(rawValue: Self.word)
+        Self.focusApp(rig, pid: Self.wordPID, bundle: Self.word)
+        let start = Self.hostStateLines(rig).count
+        Self.focusWordElement(rig, attributes: Self.textArea, element: 2)
+        var lines = Self.hostStateLines(rig)
+        #expect(lines.count == start + 1, "back in the document text")
+        #expect(lines.last?.to == .readyVietnamese && lines.last?.context == HostStateContext(bundle: word))
+        Self.focusWordElement(rig, attributes: Self.textArea, element: 3)
+        #expect(Self.hostStateLines(rig).count == start + 1, "text again writes nothing")
+        Self.focusWordElement(rig, attributes: Self.nonTextElement(), element: 4)
+        lines = Self.hostStateLines(rig)
+        #expect(lines.count == start + 2)
+        #expect(lines.last?.context == HostStateContext(bundle: word, textFocus: Self.wordGateFacts))
+        Self.focusApp(rig, pid: 7_002, bundle: "com.example.notes", attributes: Self.textArea)
+        lines = Self.hostStateLines(rig)
+        #expect(lines.count == start + 3, "switching away ends the episode")
+        #expect(lines.last?.context == HostStateContext(bundle: BundleKey(rawValue: "com.example.notes")))
+        Self.focusApp(rig, pid: 7_003, bundle: "com.example.mail", attributes: Self.textArea)
+        #expect(Self.hostStateLines(rig).count == start + 3, "a plain app switch while ready writes nothing")
+    }
+
+    /// Only a relaxed gate adds facts to a ready line: `never` where the default for the engine is `whenKnown`
+    /// (native, Catalyst) and an element that `whenKnown` would block (PLT-R386).
+    @Test func onlyARelaxedGateOnANativeAppAddsFactsToAReadyLine() {
+        let group = FieldContext(
+            axAvailability: .available, role: "AXGroup", subrole: nil, identifier: "id-" + Self.canary,
+            domClasses: [], editable: false, secure: false)
+        let never = PipelineFixtures.decision(requireTextFocus: .never)
+        let relaxed = PipelineFixtures.focus(decision: never, field: group)
+        #expect(
+            HostStateContext.line(to: .readyVietnamese, focus: relaxed).textFocus
+                == TextFocusFacts(
+                    axAvailability: .available, role: "AXGroup", subrole: nil, editable: false,
+                    requireTextFocus: .never, rule: nil))
+        #expect(HostStateContext.line(to: .readyEnglish, focus: relaxed).textFocus != nil)
+        #expect(HostStateContext.line(to: .paused(.userDisabled), focus: relaxed).textFocus == nil)
+        var catalyst = relaxed
+        catalyst.app?.engine = .catalyst
+        #expect(HostStateContext.line(to: .readyVietnamese, focus: catalyst).textFocus != nil)
+        var electron = relaxed
+        electron.app?.engine = .electron
+        #expect(HostStateContext.line(to: .readyVietnamese, focus: electron).textFocus == nil, "never is its default")
+        var unowned = relaxed
+        unowned.app = nil
+        #expect(HostStateContext.line(to: .readyVietnamese, focus: unowned) == .none)
+        var text = relaxed
+        text.field.role = "AXTextArea"
+        #expect(HostStateContext.line(to: .readyVietnamese, focus: text).textFocus == nil)
+        var unread = relaxed
+        unread.field.axAvailability = .timedOut
+        #expect(HostStateContext.line(to: .readyVietnamese, focus: unread).textFocus == nil)
+        var gated = relaxed
+        gated.decision.requireTextFocus = .always
+        #expect(HostStateContext.line(to: .readyVietnamese, focus: gated).textFocus == nil)
+    }
+
     @Test func everyLineNamesTheOwnerAndOnlyTheNoTextFocusPauseCarriesAXFacts() async throws {
         let rig = HostRig()
         await rig.start()
