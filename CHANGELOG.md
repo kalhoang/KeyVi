@@ -10,6 +10,14 @@ Release headings use the form `## [X.Y.Z] - YYYY-MM-DD` for stable releases and 
 
 ## [Unreleased]
 
+### Changed
+
+- The app health log now names the app in use each time KeyVi changes state, and when KeyVi pauses because it sees no text field, also the type of the focused element, so a bug report about an app such as Microsoft Word shows where KeyVi stopped. The log still contains nothing you type.
+
+### Fixed
+
+- A copy of KeyVi built from the source code no longer checks for updates or replaces itself with the published release; only the release downloaded from the website updates itself.
+
 ## [1.0.1] - 2026-11-22
 
 ### Changed
