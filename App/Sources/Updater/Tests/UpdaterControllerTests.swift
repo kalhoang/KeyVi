@@ -183,6 +183,20 @@ import Testing
         #expect(harness.updateEvents == [.failed(code: UpdaterRefusal.feedURL.rawValue)])
     }
 
+    @Test("PLT-R753: a development build never creates Sparkle: refusal logged, checks disabled")
+    func refusesDevelopmentIdentity() throws {
+        let harness = UpdaterHarness(
+            info: UpdaterFixtures.info(bundleIdentifier: UpdaterFixtures.releaseBundleIdentifier + ".dev"))
+        harness.controller.start()
+        #expect(harness.factoryCalls == 0)
+        #expect(harness.driver.startCount == 0)
+        #expect(!harness.controller.canCheckForUpdates)
+        #expect(harness.updateEvents == [.failed(code: UpdaterRefusal.developmentIdentity.rawValue)])
+        harness.controller.checkForUpdates()
+        harness.controller.channel = .beta
+        #expect(harness.driver.checkCount == 0 && harness.driver.resetCount == 0)
+    }
+
     @Test("A Sparkle start error is logged and leaves checks disabled")
     func sparkleStartError() throws {
         let harness = UpdaterHarness()

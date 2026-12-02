@@ -135,6 +135,36 @@ import Testing
         #expect(UpdaterConfiguration.refusal(info: UpdaterFixtures.info(systemProfiling: true)) == .systemProfiling)
     }
 
+    @Test("PLT-R753: a build whose bundle ID is not the release bundle ID never starts the updater")
+    func refusesDevelopmentIdentity() {
+        let info = UpdaterFixtures.info(bundleIdentifier: UpdaterFixtures.releaseBundleIdentifier + ".dev")
+        #expect(UpdaterConfiguration.refusal(info: info) == .developmentIdentity)
+    }
+
+    @Test("PLT-R753: the release bundle ID itself may start the updater")
+    func acceptsReleaseIdentity() {
+        let info = UpdaterFixtures.info(
+            bundleIdentifier: UpdaterFixtures.releaseBundleIdentifier,
+            releaseBundleIdentifier: UpdaterFixtures.releaseBundleIdentifier)
+        #expect(UpdaterConfiguration.refusal(info: info) == nil)
+    }
+
+    @Test(
+        "PLT-R753: a missing, empty or unexpanded release bundle ID fails closed",
+        arguments: [nil, "", "$(APP_BUNDLE_ID_RELEASE)"] as [String?])
+    func refusesUnknownReleaseIdentity(release: String?) {
+        let info = UpdaterFixtures.info(releaseBundleIdentifier: release)
+        #expect(UpdaterConfiguration.refusal(info: info) == .developmentIdentity)
+    }
+
+    @Test("PLT-R753: the identity is checked first, so a development build reports it whatever its Sparkle keys")
+    func identityComesFirst() {
+        let info = UpdaterFixtures.info(
+            feedURL: nil, publicKey: nil, systemProfiling: true,
+            bundleIdentifier: UpdaterFixtures.releaseBundleIdentifier + ".dev")
+        #expect(UpdaterConfiguration.refusal(info: info) == .developmentIdentity)
+    }
+
     @Test("Refusal codes are negative, apart from Sparkle's positive error codes")
     func refusalCodesAreNegative() {
         #expect(UpdaterRefusal.allCases.allSatisfy { $0.rawValue < 0 })

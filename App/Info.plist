@@ -46,6 +46,8 @@
 	<string>$(APP_REPOSITORY_URL)</string>
 	<key>AppLegacyStorageFolderNames</key>
 	<string>$(APP_LEGACY_STORAGE_FOLDER_NAMES)</string>
+	<key>AppReleaseBundleIdentifier</key>
+	<string>$(APP_BUNDLE_ID_RELEASE)</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

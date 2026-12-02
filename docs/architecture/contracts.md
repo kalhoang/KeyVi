@@ -14436,7 +14436,7 @@ enum ReportActions {
 // Settings D19-D21 live in settings.json (PLT-R1001); this controller mirrors them into Sparkle at launch and on
 // every change, and reports user changes made here (About pane, Sparkle's update window) back through
 // `onPreferenceChange` so the composition root writes them to the settings store. Sparkle starts only when the
-// bundle carries an https feed on the site host and a valid EdDSA key (PLT-R1102).
+// bundle carries the release bundle ID (PLT-R753), an https feed on the site host and a valid EdDSA key (PLT-R1102).
 
 import AppKit
 import AppModel
@@ -14505,8 +14505,9 @@ final class UpdaterController: NSObject, UpdaterControlling {
         super.init()
     }
 
-    /// Starts Sparkle once, as the last step of the launch order. Without a valid configuration nothing starts, the
-    /// refusal is logged and "Check for updates" stays disabled (PLT-R1102).
+    /// Starts Sparkle once, as the last step of the launch order. In a build without the release bundle ID or
+    /// without a valid configuration nothing starts, the refusal is logged and "Check for updates" stays disabled
+    /// (PLT-R753, PLT-R1102).
     func start() {
         guard !startAttempted else { return }
         startAttempted = true
