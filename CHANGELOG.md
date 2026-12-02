@@ -16,6 +16,7 @@ Release headings use the form `## [X.Y.Z] - YYYY-MM-DD` for stable releases and 
 
 ### Fixed
 
+- Vietnamese now types in Microsoft Word even when KeyVi cannot tell that the cursor is in the document. Before, letters could come out without marks until KeyVi was restarted.
 - A copy of KeyVi built from the source code no longer checks for updates or replaces itself with the published release; only the release downloaded from the website updates itself.
 
 ## [1.0.1] - 2026-11-22

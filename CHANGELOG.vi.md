@@ -14,6 +14,7 @@ Mỗi phiên bản ghi đầy đủ các thay đổi ở đây. Cửa sổ cập
 
 ### Sửa lỗi
 
+- Trong Microsoft Word, bạn nay gõ được tiếng Việt ngay cả khi KeyVi không nhận ra con trỏ đang nằm trong văn bản. Trước đây chữ có thể bị mất dấu cho tới khi bạn khởi động lại KeyVi.
 - Bản KeyVi bạn tự biên dịch từ mã nguồn không còn kiểm tra cập nhật hay tự thay bằng bản phát hành chính thức; chỉ bản phát hành tải từ trang web mới tự cập nhật.
 
 ## [1.0.1] - 2026-11-22
