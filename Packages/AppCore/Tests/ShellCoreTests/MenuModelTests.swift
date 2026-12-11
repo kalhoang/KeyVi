@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// PRD-R11 menu order, PRD-R57 single donation entry, PRD-R66 hints of the update lines (1.1.1), HotkeyDisplay.
+// PRD-R11 menu order, PRD-R57 single donation entry, PRD-R66 hints of the update lines (1.1.1), PRD-R50 the one
+// item that installs a waiting update, HotkeyDisplay.
 
 import AppModel
 import Foundation
@@ -90,7 +91,6 @@ import Testing
                     tapRecentlyReenabled: false, update: update))
             let entries = model(status: line).entries
             #expect(Array(entries.prefix(2)) == [.status(line), .statusAction(line)])
-            #expect(MenuEntry.status(line).accessibilityHintKey == hint)
             #expect(MenuEntry.statusAction(line).accessibilityHintKey == hint)
         }
         #expect(MenuText.statusUpdateInstallHint.rawValue == "menu.status.update.install.accessibilityHint")
@@ -100,6 +100,37 @@ import Testing
                 .noPermission, holderHintKey: nil, appName: "Example", frontmostApp: nil, tapRecentlyReenabled: false))
         #expect(MenuEntry.status(permission).accessibilityHintKey == .statusHint)
         #expect(MenuEntry.statusAction(permission).accessibilityHintKey == .statusHint)
+    }
+
+    @Test func onlyTheLabelledActionInstallsTheWaitingUpdate() throws {
+        // PRD-R50 (amended 2026-12-11): the waiting line's sentence says the update installs at quit or restart, so
+        // clicking it must not quit and install; `Cài ngay và mở lại` is the one item that installs at once. The
+        // sentence runs nothing and has no hint (a hint would promise an action it does not run).
+        let site = URL(string: "https://example.invalid/")!
+        func line(_ update: UpdateStatus) throws -> StatusLine {
+            try #require(
+                StatusLine.forState(
+                    .ready(.english), holderHintKey: nil, appName: "Example", frontmostApp: nil,
+                    tapRecentlyReenabled: false, update: update))
+        }
+        let waiting = try line(.readyToInstall(version: "1.1.2"))
+        #expect(MenuEntry.status(waiting).statusItemAction == nil)
+        #expect(MenuEntry.status(waiting).accessibilityHintKey == nil)
+        #expect(MenuEntry.statusAction(waiting).statusItemAction == .installWaitingUpdate)
+        #expect(MenuEntry.statusAction(waiting).accessibilityHintKey == .statusUpdateInstallHint)
+
+        // PRD-R11 item 1: every other sentence stays clickable to its action.
+        let updated = try line(.updated(version: "1.1.1", whatsNew: site))
+        #expect(MenuEntry.status(updated).statusItemAction == .showWhatsNew(site))
+        #expect(MenuEntry.status(updated).accessibilityHintKey == .statusUpdateWhatsNewHint)
+        let permission = try #require(
+            StatusLine.forState(
+                .noPermission, holderHintKey: nil, appName: "Example", frontmostApp: nil, tapRecentlyReenabled: false))
+        #expect(MenuEntry.status(permission).statusItemAction == permission.action)
+        #expect(MenuEntry.statusAction(permission).statusItemAction == permission.action)
+        let plain = StatusLine(key: StatusText.builtInVietnamese.rawValue, arguments: ["Example"], action: .none)
+        #expect(MenuEntry.status(plain).statusItemAction == nil)
+        #expect(MenuEntry.quit.statusItemAction == nil)
     }
 
     @Test func updateHintsAreVerbatim() throws {

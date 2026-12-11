@@ -39,8 +39,8 @@ struct StatusMenuBuilder {
         let item: NSMenuItem
         switch entry {
         case .separator: return .separator()
-        case .status(let line): item = statusItem(line)
-        case .statusAction(let line): item = statusActionItem(line)
+        case .status(let line): item = statusItem(line, action: entry.statusItemAction)
+        case .statusAction(let line): item = statusActionItem(line, action: entry.statusItemAction)
         case .mode(let mode, let isSelected, let hotkey): item = modeItem(mode, isSelected: isSelected, hotkey: hotkey)
         case .method(let method, let isSelected):
             item = action(entry, #selector(StatusItemController.selectMethod(_:)), state: isSelected)
@@ -74,7 +74,8 @@ struct StatusMenuBuilder {
     // MARK: - Entries
 
     /// PRD-R11 item 1: the sentence (one line per sentence) and, in smaller type, the hint (PLT-R397, PLT-R206).
-    private func statusItem(_ line: StatusLine) -> NSMenuItem {
+    /// `action` is `MenuEntry.statusItemAction`: nil for the waiting update's sentence (PRD-R50), which only informs.
+    private func statusItem(_ line: StatusLine, action: StatusLine.Action?) -> NSMenuItem {
         let item = NSMenuItem(title: "", action: nil, keyEquivalent: "")
         let message = line.message(localizer)
         let text = NSMutableAttributedString(
@@ -92,14 +93,14 @@ struct StatusMenuBuilder {
         item.attributedTitle = text
         item.title = message
         item.setAccessibilityLabel([message, line.hint(localizer)].compactMap { $0 }.joined(separator: " "))
-        if line.action != .none { attach(line.action, to: item) }
+        if let action { attach(action, to: item) }
         return item
     }
 
-    private func statusActionItem(_ line: StatusLine) -> NSMenuItem {
+    private func statusActionItem(_ line: StatusLine, action: StatusLine.Action?) -> NSMenuItem {
         let item = NSMenuItem(title: line.actionLabel(localizer) ?? "", action: nil, keyEquivalent: "")
         item.indentationLevel = 1
-        attach(line.action, to: item)
+        if let action { attach(action, to: item) }
         return item
     }
 

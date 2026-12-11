@@ -6,7 +6,7 @@
 public import AppModel
 
 public enum MenuEntry: Sendable, Hashable {
-    /// Item 1 (conditional): the status sentence; clickable when the line has an action.
+    /// Item 1 (conditional): the status sentence; clickable when `statusItemAction` is not nil.
     case status(StatusLine)
     /// The line's action, shown under the sentence ("Cấp quyền...", "Hiện 1Password", ...).
     case statusAction(StatusLine)
@@ -63,9 +63,11 @@ public enum MenuEntry: Sendable, Hashable {
     }
 
     /// VoiceOver hint key in the `Menu` table (PRD-R66). The two update lines (1.1.1) are not problems and say
-    /// what their action does instead of "Bấm để khắc phục.".
+    /// what their action does instead of "Bấm để khắc phục.". The waiting update's sentence runs nothing, so it
+    /// has no hint; its action item carries the install hint.
     public var accessibilityHintKey: MenuText? {
         switch self {
+        case .status(let line) where line.action == .installWaitingUpdate: nil
         case .status(let line), .statusAction(let line): Self.statusHintKey(for: line.action)
         case .separator: nil
         case .mode: .modeHint
@@ -77,6 +79,18 @@ public enum MenuEntry: Sendable, Hashable {
         case .checkForUpdates: .checkForUpdatesHint
         case .donate: .donateHint
         case .quit: .quitHint
+        }
+    }
+
+    /// The action the item of a status entry runs; nil for every other entry. PRD-R11 item 1: the sentence is
+    /// clickable to the fix, and the action item runs its line's action. PRD-R50 (amended 2026-12-11): the waiting
+    /// update's sentence runs nothing, because it says that the update installs at quit or restart; only the
+    /// labelled action `Cài ngay và mở lại` quits the app and installs it at once.
+    public var statusItemAction: StatusLine.Action? {
+        switch self {
+        case .status(let line): line.action == .none || line.action == .installWaitingUpdate ? nil : line.action
+        case .statusAction(let line): line.action
+        default: nil
         }
     }
 
