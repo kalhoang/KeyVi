@@ -10,15 +10,29 @@ Release headings use the form `## [X.Y.Z] - YYYY-MM-DD` for stable releases and 
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-11
+
+### Added
+
+- KeyVi now fixes a mistyped English word when you finish it and only one word fits: "androdi" becomes "android" and "gramar" becomes "grammar". Vietnamese words, words in all capitals and anything typed in Terminal or a code editor are never changed. Press Escape right after to get the word you typed back. The setting "Fix mistyped words" in Settings > Typing is on by default.
+- A word you take back with Escape goes on the new "Never correct" list in Settings > Typing and is never fixed again. You can add and remove words there, and the list is exported and imported with your other settings.
+- When an update has been downloaded and waits for you to quit KeyVi or restart the Mac, the KeyVi menu now says so; choose "Install now and reopen" to install it right away.
+- For 24 hours after an update, the KeyVi menu shows the version you now have; choose "See what's new" to read what changed.
+
 ### Changed
 
-- KeyVi now checks for updates every 6 hours instead of once a day, on both the stable and the beta channel.
-- When an update has been downloaded and waits for you to quit KeyVi, the menu now says so; choose "Install now and reopen" to install it right away.
-- For 24 hours after an update, the menu shows which version you now have, with a link to what is new.
+- KeyVi now checks for updates every 6 hours instead of once a day, on both the stable and the beta channel. With "Install updates automatically" off, an update you put off is offered again at each check until you install or skip it.
 
 ### Fixed
 
-- The diagnostics log now records the update channel you chose when KeyVi starts; it always said "stable" before.
+- Escape pressed right after a word now undoes a switch to English that KeyVi made only because the words before it were English: in "Thanks Giving bả với", the space after "bả" gave "bar" and Escape could not bring "bả" back; now it does. This also applies to common words such as "there" and "this" typed after English words, so Escape right after one of them changes it; press Escape again for its usual action. Words that are English on their own, such as "best", are not affected.
+- A word that starts with w and that you type with a doubled w, out of the habit of typing ww to get the letter w, now gives the word you meant when you finish it: "wwebview" gives "webview" instead of "wwebview", "WwordPress" gives "WordPress", and a word typed with a capital first keeps its capital: "Wwade" gives "Wade". Deleting back into such a word and finishing it again keeps the text you see.
+- The app health log now records the update channel you chose when KeyVi starts; it always said "stable" before.
+
+### Known issues
+
+- Right after you click into the middle of a line, a word typed just after #, @ or / may be fixed ("#androdi" becomes "#android"). Press Escape to get it back.
+- A mistyped word before a dot is fixed at the dot, even when a web address follows: "googel.com" becomes "google.com".
 
 ## [1.1.0-beta.2] - 2026-11-23
 

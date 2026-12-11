@@ -246,7 +246,7 @@ export const donate = {
 export const privacy = {
   h1: "Privacy",
   lede: "The principle: what you type never leaves your Mac and is never written to disk, except in one case you start yourself (a typing trace for a bug report, described below). The only automatic network traffic is the update check.",
-  updated: "Last updated: 2 Dec 2026. This page is kept with the source code; any new network connection must be added here before it ships.",
+  updated: "Last updated: 11 Dec 2026. This page is kept with the source code; any new network connection must be added here before it ships.",
   // The "This website" analytics line: `off` when site/config.json has no analytics, `umami` when it configures the
   // self-hosted Umami (Q7, ADR 0602 amendment). {{analyticsOrigin}} is the configured script origin.
   // Where the page's files come from; the Umami variant excepts the script the analytics line discloses.
@@ -281,7 +281,7 @@ export const privacy = {
 <p>Files are written atomically (write a temporary file, then rename) so an update or power loss does not corrupt your settings. The full list of paths to delete is in "Delete your data" below.</p>
 
 <h2 id="sent">What the app sends</h2>
-<p>One thing only: the <strong>update check</strong>, every 24 hours (you can turn it off in Settings &gt; About).</p>
+<p>One thing only: the <strong>update check</strong>, every 6 hours from version 1.1.1 (its betas included) and every 24 hours in older versions (you can turn it off in Settings &gt; About).</p>
 <ul>
   <li>The app fetches <code>https://{{host}}/appcast.xml</code> over HTTPS. The release notes page in the update window and the update itself come from the same server; the update is downloaded when you agree or when automatic updates are on. The same files are also attached to each version's release on GitHub for anyone who prefers to get them there; the app never downloads anything from GitHub.</li>
   <li>As with any web request, the server sees your IP address and the app name and version. The app does not send a system profile (that Sparkle feature is disabled).</li>

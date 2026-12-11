@@ -257,7 +257,7 @@ export const donate = {
 export const privacy = {
   h1: "Riêng tư",
   lede: "Nguyên tắc: nội dung bạn gõ không rời khỏi máy và không được ghi xuống ổ đĩa, trừ một trường hợp do chính bạn bắt đầu (bản ghi thao tác gõ để báo lỗi, mô tả bên dưới). Lưu lượng mạng tự động duy nhất của ứng dụng là kiểm tra cập nhật.",
-  updated: "Cập nhật lần cuối: 02/12/2026. Trang này được lưu cùng mã nguồn; mọi điểm kết nối mạng mới phải được ghi vào đây trước khi phát hành.",
+  updated: "Cập nhật lần cuối: 11/12/2026. Trang này được lưu cùng mã nguồn; mọi điểm kết nối mạng mới phải được ghi vào đây trước khi phát hành.",
   // The "Trang web" analytics line: `off` when site/config.json has no analytics, `umami` when it configures the
   // self-hosted Umami (Q7, ADR 0602 amendment). {{analyticsOrigin}} is the configured script origin.
   // Where the page's files come from; the Umami variant excepts the script the analytics line discloses.
@@ -292,7 +292,7 @@ export const privacy = {
 <p>Mọi file ghi bằng cách ghi an toàn (ghi file tạm rồi đổi tên) để cập nhật hay mất điện không làm hỏng cài đặt. Đường dẫn đầy đủ để xóa nằm ở mục "Xóa dữ liệu" bên dưới.</p>
 
 <h2 id="gui-di">Ứng dụng gửi gì đi</h2>
-<p>Chỉ một thứ: <strong>kiểm tra cập nhật</strong>, mỗi 24 giờ (bạn tắt được trong Cài đặt &gt; Giới thiệu).</p>
+<p>Chỉ một thứ: <strong>kiểm tra cập nhật</strong>, mỗi 6 giờ từ bản 1.1.1 (kể cả các bản beta của 1.1.1), mỗi 24 giờ ở các bản cũ hơn (bạn tắt được trong Cài đặt &gt; Giới thiệu).</p>
 <ul>
   <li>Ứng dụng tải <code>https://{{host}}/appcast.xml</code> qua HTTPS. Trang ghi chú phát hành trong cửa sổ cập nhật và chính bản cập nhật đều lấy từ cùng máy chủ đó; bản cập nhật được tải khi bạn đồng ý hoặc khi cập nhật tự động đang bật. Các file này cũng được đính kèm vào trang phát hành của từng phiên bản trên GitHub cho bạn nào muốn tải ở đó; ứng dụng không tải gì từ GitHub.</li>
   <li>Như mọi yêu cầu web, máy chủ thấy địa chỉ IP của bạn và tên cùng phiên bản ứng dụng. Ứng dụng không gửi hồ sơ cấu hình hệ thống (tính năng này của Sparkle bị tắt).</li>
