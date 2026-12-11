@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-G7+vjOKtYmndlkKwK5RTNJTXV8qyNE7J9zN82DUMg4k='; img-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>KeyVi 1.1.1</title>
+<style>/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Release-notes pages written by scripts/publish-release (ADR 0304): shown inside the in-app update window, */
+/* so they are compact and carry no site navigation. Same palette as style.css. publish-release inlines this */
+/* file into each page, which then loads nothing else (PLT-R906). When it changes, add its new SHA-256 to */
+/* style-src in static/_headers and keep the old ones for pages already published (site/test.mjs checks). */
+:root {
+  color-scheme: light dark;
+  --bg: #faf8f4;
+  --ink: #1d1c1a;
+  --muted: #5a5850;
+  --line: #d9d4c6;
+  --link: #1a6a4f;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141513;
+    --ink: #ecebe6;
+    --muted: #b0aea4;
+    --line: #35362f;
+    --link: #7fd9b2;
+  }
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.5 var(--font-body);
+}
+main {
+  max-width: 40rem;
+  padding: 0.75rem 1rem 1rem;
+}
+h1 {
+  font-size: 1.15rem;
+  margin: 0 0 0.5rem;
+}
+h2 {
+  font-size: 1rem;
+  margin: 1rem 0 0.25rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+h3 {
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin: 0.5rem 0 0.25rem;
+}
+ul {
+  margin: 0.25rem 0;
+  padding-left: 1.25rem;
+}
+p {
+  margin: 0.25rem 0;
+}
+code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+a {
+  color: var(--link);
+}
+a:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+</style>
+</head>
+<body>
+<main>
+<h1>KeyVi 1.1.1</h1>
+<section lang="vi" aria-labelledby="notes-vi">
+<h2 id="notes-vi">Tiếng Việt</h2>
+<ul>
+<li>KeyVi nay tự sửa từ tiếng Anh bạn gõ nhầm khi chỉ có đúng một từ phù hợp (&quot;androdi&quot; thành &quot;android&quot;). Nhấn Escape ngay sau đó để lấy lại từ bạn đã gõ và thêm nó vào danh sách &quot;Không tự sửa&quot;, hoặc tắt &quot;Tự sửa từ gõ nhầm&quot; trong Cài đặt &gt; Kiểu gõ.</li>
+<li>KeyVi nay kiểm tra cập nhật mỗi 6 giờ thay vì mỗi ngày một lần. Khi bản cập nhật đã tải xong và đang chờ bạn thoát ứng dụng, menu sẽ cho biết: chọn &quot;Cài ngay và mở lại&quot; để cài ngay.</li>
+<li>Trong 24 giờ sau khi cập nhật, menu cho biết bạn đang dùng bản nào, kèm mục &quot;Xem có gì mới&quot;.</li>
+<li>Nhấn Escape ngay sau một từ mà KeyVi đổi sang tiếng Anh chỉ vì các từ đứng trước là tiếng Anh nay trả lại từ tiếng Việt (&quot;bar&quot; trở lại thành &quot;bả&quot;), và từ bạn gõ thành ww theo thói quen nay ra đúng chữ bạn muốn (&quot;wwebview&quot; thành &quot;webview&quot;).</li>
+<li>Lỗi đã biết: từ gõ nhầm đứng trước dấu chấm vẫn được sửa kể cả khi sau đó là một địa chỉ web (&quot;googel.com&quot; thành &quot;google.com&quot;).</li>
+</ul>
+<p class="more"><a href="https://keyvi.kal.vn/nhat-ky-thay-doi/#v1.1.1">Xem nhật ký thay đổi đầy đủ</a></p>
+</section>
+<section lang="en" aria-labelledby="notes-en">
+<h2 id="notes-en">English</h2>
+<ul>
+<li>KeyVi now fixes a mistyped English word when only one word fits (&quot;androdi&quot; becomes &quot;android&quot;). Press Escape right after to get your word back and put it on the &quot;Never correct&quot; list, or turn off &quot;Fix mistyped words&quot; in Settings &gt; Typing.</li>
+<li>KeyVi now checks for updates every 6 hours instead of once a day. When a downloaded update waits for you to quit, the menu says so: choose &quot;Install now and reopen&quot; to install it right away.</li>
+<li>For 24 hours after an update, the menu shows the version you now have, with &quot;See what&#x27;s new&quot;.</li>
+<li>Escape right after a word that KeyVi turned into English only because of the English words before it brings the Vietnamese word back (&quot;bar&quot; becomes &quot;bả&quot; again), and a word typed with a doubled w out of habit gives the word you meant (&quot;wwebview&quot; gives &quot;webview&quot;).</li>
+<li>Known issue: a mistyped word before a dot is fixed even when a web address follows (&quot;googel.com&quot; becomes &quot;google.com&quot;).</li>
+</ul>
+<p class="more"><a href="https://keyvi.kal.vn/en/changelog/#v1.1.1">Read the full changelog</a></p>
+</section>
+</main>
+</body>
+</html>

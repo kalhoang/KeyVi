@@ -2,6 +2,20 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "version": "1.1.1",
+      "build": 1010199,
+      "channel": "stable",
+      "date": "2026-12-11",
+      "dmgUrl": "https://keyvi.kal.vn/download/keyvi-1.1.1.dmg",
+      "sha256": "f449f893da9e072c708f0fb5d4dca41abf596679eab0427ffffa69bd2747b783",
+      "size": 10023129,
+      "minimumSystemVersion": "12.0",
+      "notes": {
+        "vi": "- KeyVi nay tự sửa từ tiếng Anh bạn gõ nhầm khi chỉ có đúng một từ phù hợp (\"androdi\" thành \"android\"). Nhấn Escape ngay sau đó để lấy lại từ bạn đã gõ và thêm nó vào danh sách \"Không tự sửa\", hoặc tắt \"Tự sửa từ gõ nhầm\" trong Cài đặt > Kiểu gõ.\n- KeyVi nay kiểm tra cập nhật mỗi 6 giờ thay vì mỗi ngày một lần. Khi bản cập nhật đã tải xong và đang chờ bạn thoát ứng dụng, menu sẽ cho biết: chọn \"Cài ngay và mở lại\" để cài ngay.\n- Trong 24 giờ sau khi cập nhật, menu cho biết bạn đang dùng bản nào, kèm mục \"Xem có gì mới\".\n- Nhấn Escape ngay sau một từ mà KeyVi đổi sang tiếng Anh chỉ vì các từ đứng trước là tiếng Anh nay trả lại từ tiếng Việt (\"bar\" trở lại thành \"bả\"), và từ bạn gõ thành ww theo thói quen nay ra đúng chữ bạn muốn (\"wwebview\" thành \"webview\").\n- Lỗi đã biết: từ gõ nhầm đứng trước dấu chấm vẫn được sửa kể cả khi sau đó là một địa chỉ web (\"googel.com\" thành \"google.com\").",
+        "en": "- KeyVi now fixes a mistyped English word when only one word fits (\"androdi\" becomes \"android\"). Press Escape right after to get your word back and put it on the \"Never correct\" list, or turn off \"Fix mistyped words\" in Settings > Typing.\n- KeyVi now checks for updates every 6 hours instead of once a day. When a downloaded update waits for you to quit, the menu says so: choose \"Install now and reopen\" to install it right away.\n- For 24 hours after an update, the menu shows the version you now have, with \"See what's new\".\n- Escape right after a word that KeyVi turned into English only because of the English words before it brings the Vietnamese word back (\"bar\" becomes \"bả\" again), and a word typed with a doubled w out of habit gives the word you meant (\"wwebview\" gives \"webview\").\n- Known issue: a mistyped word before a dot is fixed even when a web address follows (\"googel.com\" becomes \"google.com\")."
+      }
+    },
+    {
       "version": "1.0.2",
       "build": 1000299,
       "channel": "stable",
