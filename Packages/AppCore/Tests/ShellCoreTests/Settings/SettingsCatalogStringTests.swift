@@ -134,6 +134,61 @@ import Testing
         #expect(l.vi.string(SettingsText.noticeCorrupt).contains(l.vi.string(SettingsText.noticeUseDefaults)))
     }
 
+    @Test func d19SaysEverySixHours_PLTR1105() throws {
+        // D19 and PLT-R1105, amended 2026-11-23 (1.1.1): the scheduled check runs every 6 hours (design section 8).
+        let l = try Localizers()
+        #expect(
+            l.vi.string(SupportText.autoCheckExplanation)
+                == "Kiểm tra mỗi 6 giờ một lần. Chỉ tải danh sách bản cập nhật, không gửi thông tin gì về bạn.")
+        #expect(
+            l.en.string(SupportText.autoCheckExplanation)
+                == "Checks every 6 hours. Only the list of updates is downloaded; nothing about you is sent.")
+        #expect(l.vi.accessibilityHint(SupportControl.autoCheck) == "Bật hoặc tắt việc kiểm tra cập nhật mỗi 6 giờ.")
+        #expect(l.en.accessibilityHint(SupportControl.autoCheck) == "Turns the update check every 6 hours on or off.")
+    }
+
+    /// Whether a catalog string describes the update check as daily. Only update copy counts (its key or its text
+    /// names updates), so copy about daily use elsewhere, such as onboarding or donation copy, is left alone.
+    static func saysTheUpdateCheckIsDaily(key: String, value: String) -> Bool {
+        let lowered = value.lowercased()
+        let loweredKey = key.lowercased()
+        let isUpdateCopy =
+            ["update", "autocheck"].contains { loweredKey.contains($0) }
+            || ["cập nhật", "update"].contains { lowered.contains($0) }
+        return isUpdateCopy && ["mỗi ngày", "once a day", "daily"].contains { lowered.contains($0) }
+    }
+
+    @Test func theDailyGuardReadsOnlyUpdateCopy() {
+        // The 1.1.0 strings, by key or by text, are caught; daily use outside update copy is not.
+        let guardSays = Self.saysTheUpdateCheckIsDaily
+        #expect(
+            guardSays(
+                "support.autoCheck.explanation",
+                "Kiểm tra mỗi ngày một lần. Chỉ tải danh sách bản cập nhật, không gửi thông tin gì về bạn."))
+        #expect(guardSays("support.control.autoCheck.accessibilityHint", "Turns the daily update check on or off."))
+        #expect(guardSays("about.updates.note", "Checks once a day."))
+        #expect(
+            !guardSays(
+                "support.autoCheck.explanation",
+                "Kiểm tra mỗi 6 giờ một lần. Chỉ tải danh sách bản cập nhật, không gửi thông tin gì về bạn."))
+        #expect(!guardSays("onboarding.practice.body", "Gõ tiếng Việt mỗi ngày, không cần cài thêm gì."))
+        #expect(!guardSays("support.donate.body", "If you type with it daily, a small gift keeps it going."))
+    }
+
+    @Test func noCatalogSaysTheCheckIsDaily() throws {
+        // From 1.1.1 no copy may describe the update check as daily (D19, PLT-R1105 amended 2026-11-23).
+        for table in StringTable.allCases {
+            let catalog = try Catalog(table: table)
+            for (key, entry) in catalog.entries {
+                for value in entry.values.values {
+                    #expect(
+                        !Self.saysTheUpdateCheckIsDaily(key: key, value: value),
+                        "\(table.rawValue): \(key) says the update check is daily")
+                }
+            }
+        }
+    }
+
     // MARK: App sources (App/Sources/Settings)
 
     static let settingsSources = "App/Sources/Settings"

@@ -69,6 +69,10 @@ DEFAULTS_RULES = {
                                  lambda value: value == 0),
     "launch.lastVersionFingerprint": ("version of the running build for the post-update self-check "
                                       "(UpdateSelfCheck.noteLaunch, QA-R42)", _is_number),
+    "launch.lastBuild": ("build of the running version, for the updated line (UpdatedNotice.noteLaunch, PRD-R52)",
+                         _is_number),
+    "launch.updatedNoticeSince": ("start of the 24-hour updated line after an update, 0 when none (UpdatedNotice, "
+                                  "PRD-R52)", _is_number),
     "SULastCheckTime": ("Sparkle's time of the last update check (the forced check)",
                         lambda value: isinstance(value, dt.datetime)),
     "SUHasLaunchedBefore": ("Sparkle's first-launch marker", lambda value: value is True),

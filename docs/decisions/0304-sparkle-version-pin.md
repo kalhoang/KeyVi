@@ -16,6 +16,9 @@
   `SUScheduledCheckInterval = 86400`, `SUAllowsAutomaticUpdates`, `SUAutomaticallyUpdate`,
   `SUEnableSystemProfiling = NO` (PRD-R55), `SUVerifyUpdateBeforeExtraction = YES` (PLT-R1102; read
   by 2.10.1 in SPUUpdater.m and Autoupdate/AppInstaller.m).
+  - *Amendment of 2026-11-23 ([0011](0011-pa-decisions-2026-11-23.md) item 4):* `SUScheduledCheckInterval = 21600`
+    from 1.1.1, set in `Info.plist` only, never at run time (a user-defaults value, which only Sparkle's run-time
+    setter writes, would hide every later `Info.plist` value).
 - The wrapper (`App/Sources/Updater`) uses `SPUUpdater` with a subclass of `SPUStandardUserDriver` that only
   replaces the error alert (PRD-R43), and an `SPUUpdaterDelegate` that
   returns `["beta"]` from `allowedChannels(for:)` only when the user opted in (PLT-R1101, PRD-R53), applies
@@ -25,6 +28,13 @@
   otherwise it returns false, because returning true stalls Sparkle's update cycle (no manual or scheduled
   checks, no critical-update window) until the handler runs, and Sparkle then installs at quit without
   relaunching (PLT-R1105, PRD-R54).
+  - *Amendment of 2026-11-23 ([0011](0011-pa-decisions-2026-11-23.md) item 5):* from 1.1.1 the subclass also
+    answers the prompt of a staged update with an install, without a window, when the menu's waiting-update line
+    asked for it: the line arms a one-shot request and starts a user-initiated check, and only that check's prompt,
+    at the stage `installing` and not information-only, is answered (Sparkle's user driver header: at that stage the
+    reply "behaves as a fast install and Relaunch"). Every other prompt, a critical update's own window included, is
+    Sparkle's standard window. The delegate still returns false whenever it does not install at once and never calls
+    the handler later. A Sparkle update re-checks this override.
 - Amended 2026-12-02 (PLT-R753): Sparkle starts only in the build whose `CFBundleIdentifier` equals
   `AppReleaseBundleIdentifier` (`$(APP_BUNDLE_ID_RELEASE)` of `Config/Brand.xcconfig`); Debug and Integration builds,
   which carry the same feed and key, refuse with `UpdaterRefusal.developmentIdentity` and never contact the appcast.

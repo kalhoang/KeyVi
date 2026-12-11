@@ -33,12 +33,13 @@ import Testing
         #expect(URL(string: feed) == UpdaterConfiguration.expectedFeedURL(siteHost: siteHost))
     }
 
-    @Test("PRD-R55, PLT-R1102, PLT-R1105: profiling off, daily checks, automatic download, verify before extraction")
+    @Test("PRD-R55, PLT-R1102, PLT-R1105: profiling off, 6-hour checks, automatic download, verify before extraction")
     func sparkleKeys() throws {
         let info = try Self.info()
         #expect(info["SUEnableSystemProfiling"] as? Bool == false)
         #expect(info["SUEnableAutomaticChecks"] as? Bool == true)
-        #expect(info["SUScheduledCheckInterval"] as? Int == 86_400)
+        #expect(info["SUScheduledCheckInterval"] as? Int == 21_600)
+        #expect(info["SUScheduledImpatientCheckInterval"] == nil, "Sparkle's one-week default stays (design 4.1)")
         #expect(info["SUAllowsAutomaticUpdates"] as? Bool == true)
         #expect(info["SUAutomaticallyUpdate"] as? Bool == true)
         #expect(info["SUVerifyUpdateBeforeExtraction"] as? Bool == true)

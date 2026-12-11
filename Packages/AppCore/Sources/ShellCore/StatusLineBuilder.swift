@@ -60,6 +60,17 @@ struct StatusLineBuilder {
         return line(.knownLimitationGeneric, [app.displayName], action: action, label: label)
     }
 
+    /// PRD-R43 update rows (PRD-R50, PRD-R52, amended 2026-11-23 for 1.1.1): what happened, which version, one
+    /// action. Ranked below every other line by `StatusLine.forState`.
+    func updateLine(_ update: UpdateStatus) -> StatusLine {
+        switch update {
+        case .readyToInstall(let version):
+            line(.updateReady, [version, appName], action: .installWaitingUpdate, label: .actionInstallUpdate)
+        case .updated(let version, let whatsNew):
+            line(.updated, [appName, version], action: .showWhatsNew(whatsNew), label: .actionWhatsNew)
+        }
+    }
+
     // MARK: - Host state rows
 
     private func permissionLine() -> StatusLine {

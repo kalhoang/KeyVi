@@ -1414,6 +1414,80 @@ class ChangelogTests(unittest.TestCase):
         self.assertIn("[CHANGELOG.vi.md](CHANGELOG.vi.md)", self.text("en"))
 
 
+FIRST_SIX_HOUR_VERSION = (1, 1, 1)
+PRIVACY_CHECK_SENTENCE = {"vi": "<strong>kiểm tra cập nhật</strong>", "en": "<strong>update check</strong>"}
+PRIVACY_SIX_HOURS = {"vi": "mỗi 6 giờ", "en": "every 6 hours"}
+
+
+def privacy_check_interval_problems(changelog: str, pages: dict[str, str]) -> list[str]:
+    """What the privacy pages get wrong about the update check interval, given the release headings of CHANGELOG.md
+    (Unreleased does not count). Empty while no release of 1.1.1 or later is in the changelog."""
+    released = [tuple(int(part) for part in match)
+                for match in re.findall(r"^## \[(\d+)\.(\d+)\.(\d+)(?:-beta\.\d+)?\] - ", changelog, re.M)]
+    if not any(version >= FIRST_SIX_HOUR_VERSION for version in released):
+        return []
+    problems = []
+    for lang, text in pages.items():
+        sentence = next((line for line in text.splitlines() if PRIVACY_CHECK_SENTENCE[lang] in line), None)
+        if sentence is None:
+            problems.append(f"{lang}: the privacy page has no update check sentence")
+        elif PRIVACY_SIX_HOURS[lang] not in sentence:
+            problems.append(f"{lang}: 1.1.1 or later is released, but the update check sentence does not say "
+                            f"{PRIVACY_SIX_HOURS[lang]!r}")
+    return problems
+
+
+class PrivacyPageCheckIntervalTests(unittest.TestCase):
+    """The privacy page says how often the app checks for updates (PLT-R906; PLT-R1105 amended 2026-11-23 for 1.1.1;
+    ADR 0011 item 7). From the first published build of 1.1.1, 1.1.1-beta.1, the app checks every 6 hours, so once
+    CHANGELOG.md has a release heading of 1.1.1 or later (a beta included) the update check sentence of both pages must
+    give the 6 hours; before that the page describes the published app and may say 24 hours. The wording is in Task 11
+    of the 1.1.1 update plan; release runbook section 3."""
+
+    OLD = {
+        "vi": "<p>Chỉ một thứ: <strong>kiểm tra cập nhật</strong>, mỗi 24 giờ (bạn tắt được trong Cài đặt &gt; Giới "
+              "thiệu).</p>",
+        "en": "<p>One thing only: the <strong>update check</strong>, every 24 hours (you can turn it off in Settings "
+              "&gt; About).</p>",
+    }
+    NEW = {
+        "vi": "<p>Chỉ một thứ: <strong>kiểm tra cập nhật</strong>, mỗi 6 giờ từ bản 1.1.1 (kể cả các bản beta của "
+              "1.1.1), mỗi 24 giờ ở các bản cũ hơn (bạn tắt được trong Cài đặt &gt; Giới thiệu).</p>",
+        "en": "<p>One thing only: the <strong>update check</strong>, every 6 hours from version 1.1.1 (its betas "
+              "included) and every 24 hours in older versions (you can turn it off in Settings &gt; About).</p>",
+    }
+
+    @staticmethod
+    def changelog(*headings: str) -> str:
+        return "# Changelog\n\n## [Unreleased]\n\n" + "".join(f"## {h}\n\n- A line.\n\n" for h in headings)
+
+    def test_the_repository_page_matches_the_released_versions(self):
+        pages = {lang: (REPO / "site" / "content" / lang / "pages.mjs").read_text(encoding="utf-8")
+                 for lang in ("vi", "en")}
+        changelog = (REPO / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertEqual(privacy_check_interval_problems(changelog, pages), [])
+
+    def test_a_released_1_1_1_heading_needs_the_6_hour_wording(self):
+        for heading in ("[1.1.1-beta.1] - 2026-12-01", "[1.1.1] - 2026-12-08", "[1.2.0] - 2027-01-10"):
+            with self.subTest(heading=heading):
+                changelog = self.changelog(heading, "[1.1.0] - 2026-11-30")
+                problems = privacy_check_interval_problems(changelog, self.OLD)
+                self.assertEqual(len(problems), 2, problems)
+                self.assertTrue(all("6" in problem for problem in problems), problems)
+                self.assertEqual(privacy_check_interval_problems(changelog, self.NEW), [])
+
+    def test_before_1_1_1_the_page_may_say_24_hours(self):
+        for headings in ((), ("[1.1.0] - 2026-11-30", "[1.1.0-beta.2] - 2026-11-23"), ("[1.0.1] - 2026-11-22",)):
+            with self.subTest(headings=headings):
+                self.assertEqual(privacy_check_interval_problems(self.changelog(*headings), self.OLD), [])
+
+    def test_a_page_without_the_sentence_is_reported(self):
+        changelog = self.changelog("[1.1.1-beta.1] - 2026-12-01")
+        problems = privacy_check_interval_problems(changelog, {"vi": "<p>Khác.</p>", "en": self.NEW["en"]})
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("vi", problems[0])
+
+
 class ScriptSuiteTests(unittest.TestCase):
     """scripts/tests/run.sh runs every Python suite, and every runner label of the workflows is one actionlint knows
     (GitHub-hosted) or one scripts/actionlint.yaml declares (ci.yml runs actionlint with that file)."""

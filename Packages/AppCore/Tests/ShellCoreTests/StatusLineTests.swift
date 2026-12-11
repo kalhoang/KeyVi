@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // PRD-R43 rows, PRD-R41 resume, PLT-R397/R398C hints, PLT-R540 override action, ADR 0309 reopen, PLT-R1009 safe
-// mode, precedence host state > safe mode > tap notice > known limitation.
+// mode, precedence host state > safe mode > tap notice > known limitation > update lines (PRD-R50, PRD-R52,
+// amended 2026-11-23 for 1.1.1).
 
 import AppModel
 import CompatRules
 import Foundation
+import SettingsStore
 import Testing
 
 @testable import ShellCore
@@ -17,13 +19,19 @@ import Testing
         limitationNote: "Editor: macOS does not let input methods type here.",
         learnMore: URL(string: "https://example.invalid/apps/editor"))
 
+    let site = URL(string: "https://example.invalid/")!
+    let waiting = UpdateStatus.readyToInstall(version: "1.1.2")
+    let updated = UpdateStatus.updated(
+        version: "1.1.1", whatsNew: URL(string: "https://example.invalid/nhat-ky-thay-doi/#v1.1.1")!)
+
     func line(
         _ state: HostState, hint: String? = nil, app: FrontmostAppStatus? = nil, reenabled: Bool = false,
-        onboardingCompleted: Bool = true, safeMode: Bool = false
+        onboardingCompleted: Bool = true, safeMode: Bool = false, notices: [StoreNotice] = [],
+        update: UpdateStatus? = nil
     ) -> StatusLine? {
         StatusLine.forState(
             state, holderHintKey: hint, appName: appName, frontmostApp: app, tapRecentlyReenabled: reenabled,
-            onboardingCompleted: onboardingCompleted, safeMode: safeMode)
+            onboardingCompleted: onboardingCompleted, safeMode: safeMode, storeNotices: notices, update: update)
     }
 
     @Test func safeModeLineOffersResetExitOrReport_PLTR1009_PRDR43() throws {
@@ -301,8 +309,11 @@ import Testing
         lines += holders.compactMap { line(.paused(.secureInput($0)), hint: "iterm2.secureKeyboardEntry") }
         lines += [
             line(.ready(.english), reenabled: true), line(.ready(.english), app: frontmost),
-            line(.ready(.english), safeMode: true),
+            line(.ready(.english), safeMode: true), line(.ready(.english), update: waiting),
+            line(.ready(.english), update: updated),
         ].compactMap { $0 }
+        #expect(lines.contains { $0.key == StatusText.updateReady.rawValue })
+        #expect(lines.contains { $0.key == StatusText.updated.rawValue })
         for language in InterfaceLanguage.allCases {
             let localizer = Localizer(language: language, appBundle: app.bundle)
             for line in lines {
@@ -327,6 +338,96 @@ import Testing
         let notice = try #require(line(.ready(.english), reenabled: true))
         #expect(notice.message(vi) == "Bộ gõ vừa bị macOS tạm ngắt và đã chạy lại.")
         #expect(notice.actionLabel(vi) == "Báo lỗi...")
+        // PRD-R43 update rows (1.1.1). Route E: the click installs at once, so the label has no ellipsis; only the
+        // fallback, route A, opens a window first and takes "Cài ngay và mở lại..." (design section 8).
+        let en = Localizer(language: .english, appBundle: app.bundle)
+        let ready = try #require(line(.ready(.english), update: waiting))
+        #expect(ready.message(vi) == "Bản 1.1.2 đã tải xong, sẽ được cài khi bạn thoát Example hoặc khởi động lại máy.")
+        #expect(ready.actionLabel(vi) == "Cài ngay và mở lại")
+        #expect(
+            ready.message(en) == "Version 1.1.2 is downloaded and installs when you quit Example or restart the Mac.")
+        #expect(ready.actionLabel(en) == "Install now and reopen")
+        let done = try #require(line(.ready(.english), update: updated))
+        #expect(done.message(vi) == "Example đã được cập nhật lên bản 1.1.1.")
+        #expect(done.actionLabel(vi) == "Xem có gì mới")
+        #expect(done.message(en) == "Example was updated to version 1.1.1.")
+        #expect(done.actionLabel(en) == "See what's new")
+    }
+
+    // MARK: Update lines (PRD-R43, PRD-R50, PRD-R52, amended 2026-11-23 for 1.1.1)
+
+    @Test func updateLinesRankBelowEveryOtherLine_PRDR43() throws {
+        // Every existing line, the frontmost app's known limitation included, wins over both update lines, so an
+        // update line never hides a problem (design 6.2).
+        let otherLines: [(UpdateStatus?) -> StatusLine?] = [
+            { line(.noPermission, update: $0) }, { line(.paused(.secureInput(AllHostStates.holder)), update: $0) },
+            { line(.failOpen(.watchdog), update: $0) }, { line(.ready(.english), safeMode: true, update: $0) },
+            { line(.ready(.english), notices: [.writeFailed(.settings, errno: 28)], update: $0) },
+            { line(.ready(.english), reenabled: true, update: $0) },
+            { line(.ready(.english), app: frontmost, update: $0) },
+        ]
+        for otherLine in otherLines {
+            let expected = try #require(otherLine(nil))
+            for update in [waiting, updated] {
+                #expect(otherLine(update)?.key == expected.key, "\(expected.key) over \(update)")
+            }
+        }
+        #expect(try #require(line(.ready(.english), update: waiting)).key == "status.update.ready")
+        #expect(try #require(line(.ready(.english), update: updated)).key == "status.update.updated")
+        #expect(try #require(line(.paused(.secureField), update: waiting)).key == "status.update.ready")
+    }
+
+    @Test func waitingWinsOverUpdated() {
+        func current(_ waitingVersion: String?, idle: Bool = true, showing: Bool) -> UpdateStatus? {
+            UpdateStatus.current(
+                waitingVersion: waitingVersion, updaterIdle: idle, updatedLineShowing: showing, runningVersion: "1.1.1",
+                siteURL: site, language: .vietnamese)
+        }
+        #expect(current("1.1.2", showing: true) == .readyToInstall(version: "1.1.2"))
+        #expect(
+            current(nil, showing: true)
+                == .updated(
+                    version: "1.1.1",
+                    whatsNew: ChangelogPage.url(siteURL: site, language: .vietnamese, version: "1.1.1")))
+        #expect(current(nil, showing: false) == nil)
+        #expect(current("", showing: false) == nil, "an empty version shows no line")
+        #expect(current("", showing: true) == updated, "and leaves the slot to the updated line")
+        let unnamed = UpdateStatus.current(
+            waitingVersion: nil, updaterIdle: true, updatedLineShowing: true, runningVersion: "", siteURL: site,
+            language: .english)
+        #expect(unnamed == nil, "a line never says \"updated to version .\"")
+    }
+
+    @Test func aBusyUpdaterLeavesTheWaitingLineOut() {
+        // Design 7.1: while Sparkle is busy the line's action would do nothing, so the line is left out of that
+        // menu opening (the rule that disables "Kiểm tra cập nhật...").
+        let busy = UpdateStatus.current(
+            waitingVersion: "1.1.2", updaterIdle: false, updatedLineShowing: true, runningVersion: "1.1.1",
+            siteURL: site, language: .vietnamese)
+        #expect(busy == updated)
+        let nothing = UpdateStatus.current(
+            waitingVersion: "1.1.2", updaterIdle: false, updatedLineShowing: false, runningVersion: "1.1.1",
+            siteURL: site, language: .vietnamese)
+        #expect(nothing == nil)
+    }
+
+    @Test func theWaitingLineInstallsTheUpdate() throws {
+        let ready = try #require(line(.ready(.vietnamese), update: waiting))
+        #expect(ready.key == StatusText.updateReady.rawValue)
+        #expect(ready.arguments == ["1.1.2", "Example"])
+        #expect(ready.action == .installWaitingUpdate)
+        #expect(ready.actionLabelKey == "status.action.installUpdate")
+        #expect(ready.actionLabelArguments.isEmpty)
+        #expect(ready.hintKey == nil)
+    }
+
+    @Test func theUpdatedLineLinksToTheChangelog() throws {
+        let done = try #require(line(.ready(.vietnamese), update: updated))
+        #expect(done.key == StatusText.updated.rawValue)
+        #expect(done.action == .showWhatsNew(URL(string: "https://example.invalid/nhat-ky-thay-doi/#v1.1.1")!))
+        #expect(done.arguments == ["Example", "1.1.1"])
+        #expect(done.actionLabelKey == "status.action.whatsNew")
+        #expect(done.hintKey == nil)
     }
 
     @Test func sentencesSplitAtSentenceEnds() {
@@ -334,5 +435,30 @@ import Testing
         #expect(StatusLine.sentences("Chọn ABC hoặc U.S. ngay") == ["Chọn ABC hoặc U.S.", "ngay"])
         #expect(StatusLine.sentences("Hướng dẫn...") == ["Hướng dẫn..."])
         #expect(StatusLine.sentences("") == [])
+    }
+}
+
+/// "Xem có gì mới" (PRD-R52, 1.1.1): the website changelog section of a version, in the interface language.
+@Suite struct ChangelogPageTests {
+    let site = URL(string: "https://example.invalid/")!
+
+    @Test func urlsFollowTheLanguageAndTheVersion() {
+        #expect(
+            ChangelogPage.url(siteURL: site, language: .vietnamese, version: "1.1.1").absoluteString
+                == "https://example.invalid/nhat-ky-thay-doi/#v1.1.1")
+        #expect(
+            ChangelogPage.url(siteURL: site, language: .english, version: "1.1.1").absoluteString
+                == "https://example.invalid/en/changelog/#v1.1.1")
+        #expect(
+            ChangelogPage.url(siteURL: site, language: .english, version: "1.1.1-beta.1").absoluteString
+                == "https://example.invalid/en/changelog/#v1.1.1-beta.1")
+    }
+
+    @Test func thePathsAreTheSiteRoute() throws {
+        // The site's route table and the anchor of each release heading (ADR 0504); a change there breaks the link.
+        let routes = try String(contentsOf: RepoPaths.url("site/lib/routes.mjs"), encoding: .utf8)
+        #expect(routes.contains(#"{ id: "changelog", vi: "/nhat-ky-thay-doi/", en: "/en/changelog/" }"#))
+        let pages = try String(contentsOf: RepoPaths.url("site/lib/pages/simple.mjs"), encoding: .utf8)
+        #expect(pages.contains("return match ? `v${match[1]}` : undefined;"))
     }
 }

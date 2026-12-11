@@ -10,7 +10,7 @@ Use this runbook for a confirmed P0: the user cannot type, text is lost or dupli
 
 ## 1. First action: stop the bleeding (within 1 hour of confirmation)
 
-Remove the bad item from the appcast. Step by step: [appcast pull](appcast-pull.md). This stops further automatic installs within one check interval (checks are daily, D19). If the release used phased rollout, only part of the users already have it, which is the point of phasing.
+Remove the bad item from the appcast. Step by step: [appcast pull](appcast-pull.md). This stops further automatic installs within one check interval (6 hours on 1.1.1 and later, a day on earlier versions, D19), for the Macs that had not downloaded the bad build yet; a Mac that already downloaded it installs it at quit or from the menu line and gets the fixed build at its next check after that, so the higher build of section 3 matters for those too. If the release used phased rollout, only part of the users already have it, which is the point of phasing.
 
 Also, immediately:
 

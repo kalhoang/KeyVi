@@ -147,7 +147,18 @@ extension AppEnvironment {
             state, holderHintKey: holderHint, appName: brand.displayName, frontmostApp: frontmostStatus(focus),
             tapRecentlyReenabled: recentlyReenabled,
             onboardingCompleted: settings.user.onboarding.completedVersion != nil, safeMode: safeMode,
-            storeNotices: settings.notices)
+            storeNotices: settings.notices, update: updateStatus())
+    }
+
+    /// PRD-R50, PRD-R52 (amended 2026-11-23, 1.1.1): the waiting update or, for 24 hours after an update, the
+    /// version now running. `updaterIdle` is the value that enables "Kiểm tra cập nhật..." (design 7.1). PRD-R13:
+    /// two properties and a defaults read; a write only when the clock is before the line's start
+    /// (`UpdatedNotice.isShowing` ends the line then).
+    private func updateStatus() -> UpdateStatus? {
+        UpdateStatus.current(
+            waitingVersion: updater?.waitingUpdateVersion, updaterIdle: updater?.canCheckForUpdates ?? false,
+            updatedLineShowing: UpdatedNotice(store: keyValues).isShowing(now: Date()), runningVersion: brand.version,
+            siteURL: brand.siteURL, language: language.localizer.language)
     }
 
     private func displayedMode(state: HostState, focus: FocusSnapshot) -> TypingMode {
@@ -235,6 +246,9 @@ extension AppEnvironment: StatusMenuActions {
         case .reopenApp: relaunchSelf()
         case .safeModeChoices: presentSafeMode()
         case .openSettings: openSettings()
+        case .installWaitingUpdate: updater?.installWaitingUpdate()  // PRD-R50: route E installs at once
+        case .showWhatsNew(let url):  // PRD-R52: the changelog opens and the line ends
+            UpdatedNotice(store: keyValues).openWhatsNew(url) { _ = NSWorkspace.shared.open($0) }
         case .none: break
         }
     }

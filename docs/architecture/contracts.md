@@ -11829,6 +11829,12 @@ public struct StatusLine: Sendable, Hashable {
         /// Settings not being saved (PLT-R1006, PLT-R1007): the Settings window, whose notice explains it and
         /// offers the fix.
         case openSettings
+        /// A downloaded update waits to install (PRD-R50, PLT-R1105, amended 2026-11-23 for 1.1.1): a
+        /// user-initiated check that resumes the staged install (route E installs at once; the fallback, route A,
+        /// shows Sparkle's window with "Install and Relaunch").
+        case installWaitingUpdate
+        /// The version just installed (PRD-R52, 1.1.1): its changelog section in the browser; ends the line.
+        case showWhatsNew(URL)
     }
 
     public var key: String  // in the `Status` table
@@ -11856,7 +11862,8 @@ public struct StatusLine: Sendable, Hashable {
     /// Precedence: host state lines (permission, secure input with holder and hint, fail-open, non-Latin
     /// source, built-in Vietnamese source, no text focus with override action) > crash-loop safe mode
     /// (PLT-R1009) > settings not being saved (`storeNotices`, PLT-R1006, PLT-R1007) > tap re-enabled notice >
-    /// "App in Known limitation list" for the frontmost app (PRD-R43) > nil.
+    /// "App in Known limitation list" for the frontmost app (PRD-R43) > the update line (`update`, PRD-R50,
+    /// PRD-R52, amended 2026-11-23 for 1.1.1: never above a problem) > nil.
     /// While a host-state line hides the safe-mode line, the report item still opens the safe-mode choices
     /// (`DiagnosticsNavigation.destination(reportProblemFor:lastFrontmost:safeMode:)`).
     /// `onboardingCompleted == false` turns the permission action into "resume onboarding at screen 2"
@@ -11864,7 +11871,7 @@ public struct StatusLine: Sendable, Hashable {
     public static func forState(
         _ state: HostState, holderHintKey: String?, appName: String, frontmostApp: FrontmostAppStatus?,
         tapRecentlyReenabled: Bool, onboardingCompleted: Bool = true, safeMode: Bool = false,
-        storeNotices: [StoreNotice] = []
+        storeNotices: [StoreNotice] = [], update: UpdateStatus? = nil
     ) -> StatusLine? {
         let context = StatusLineBuilder(
             appName: appName, holderHintKey: holderHintKey, frontmostApp: frontmostApp,
@@ -11873,7 +11880,42 @@ public struct StatusLine: Sendable, Hashable {
         if safeMode { return context.safeModeLine() }
         if let line = storeNotices.lazy.compactMap(context.unsavedSettingsLine).first { return line }
         if tapRecentlyReenabled { return context.tapReenabledLine() }
-        return context.knownLimitationLine()
+        if let line = context.knownLimitationLine() { return line }
+        return update.map(context.updateLine)
+    }
+}
+
+/// PRD-R50, PRD-R52 (amended 2026-11-23, 1.1.1): the update state the status line shows when no other line applies.
+public enum UpdateStatus: Sendable, Hashable {
+    /// A downloaded update waits to install at quit; the version is the one Sparkle staged.
+    case readyToInstall(version: String)
+    /// The first 24 hours after an update: the version now running and its changelog section.
+    case updated(version: String, whatsNew: URL)
+
+    /// The waiting update wins; an empty version shows no line; while the updater is busy (`updaterIdle` false,
+    /// Sparkle's `canCheckForUpdates`) the waiting line is left out, so its action is never a silent no-op (design
+    /// 7.1). `updatedLineShowing` is `UpdatedNotice.isShowing`; the "updated" line names the running version.
+    public static func current(
+        waitingVersion: String?, updaterIdle: Bool, updatedLineShowing: Bool, runningVersion: String, siteURL: URL,
+        language: InterfaceLanguage
+    ) -> UpdateStatus? {
+        if let waitingVersion, !waitingVersion.isEmpty, updaterIdle {
+            return .readyToInstall(version: waitingVersion)
+        }
+        guard updatedLineShowing, !runningVersion.isEmpty else { return nil }
+        let page = ChangelogPage.url(siteURL: siteURL, language: language, version: runningVersion)
+        return .updated(version: runningVersion, whatsNew: page)
+    }
+}
+
+/// The site's changelog, built from the changelog files: the paths are those of site/lib/routes.mjs
+/// (`changelog`), each release heading has the id `v<version>` (site/lib/pages/simple.mjs, ADR 0504), and the host
+/// comes from the brand.
+public enum ChangelogPage {
+    /// `nhat-ky-thay-doi/#v<version>` (Vietnamese) or `en/changelog/#v<version>` (English) on the site.
+    public static func url(siteURL: URL, language: InterfaceLanguage, version: String) -> URL {
+        let path = language == .vietnamese ? "nhat-ky-thay-doi/" : "en/changelog/"
+        return URL(string: path + "#v" + version, relativeTo: siteURL)?.absoluteURL ?? siteURL
     }
 }
 
@@ -13270,6 +13312,11 @@ final class AppEnvironment {
     /// System uptime at launch: keys pressed before it do not count for the relaunch policy (PLT-R1105).
     let launchUptime = ProcessInfo.processInfo.systemUptime
     var settings = SettingsState()
+    /// Set by the launch step that logs `lifecycle.launched` (`logLaunch(settings:)`). The settings load publishes
+    /// its state through `settingsChanges`, and that delivery reaches the main queue before `loadSettings` resumes;
+    /// until the launch line is written, `settingsChanged` leaves it to the launch step, so the load's notices
+    /// follow the launch line of their own session (design section 9 of the 1.1.1 update UX).
+    var launchLogged = false
     var safeMode = false
     var launch: LaunchSequence?
     var switchHUD: SwitchHUDController?
@@ -13290,6 +13337,9 @@ final class AppEnvironment {
     #endif
     /// QA-R42: the first launch after an update checks the host once it left `starting`.
     var selfCheckPending = false
+    /// PRD-R52 (amended 2026-11-23, 1.1.1): this launch follows an update (not a downgrade, not a fresh install), so
+    /// a passed self-check starts the 24-hour "updated" line (`UpdatedNotice`).
+    var updateLaunch = false
     /// PRD-R43: the "tap re-enabled" line stays in the status menu for a while after an instability notice.
     var tapReenabledUntil: Date?
     var lastMenuRefresh: Date?
@@ -13307,7 +13357,7 @@ final class AppEnvironment {
     var quit: QuitCoordinator?
 
     /// Launch order (S1 target 300 ms to tap active): LaunchGuard -> AppLocationCheck (move offer before any
-    /// permission request, PLT-R710) -> LegacyStorageMigrator -> SettingsStore.load ->
+    /// permission request, PLT-R710) -> LegacyStorageMigrator -> SettingsStore.load -> `lifecycle.launched` ->
     /// RulesLoader.load(compat-rules.json) -> InputHostController.start -> StatusItemController -> onboarding if
     /// not completed (PRD-R40, PRD-R42) -> UpdaterController.start.
     init(bundle: Bundle) {
@@ -13334,7 +13384,6 @@ final class AppEnvironment {
     }
 
     func start() {
-        diagnostics.logger.log(.lifecycle(.launched(appIdentity)), level: .notice)
         let sequence = LaunchSequence(
             launchGuard: launchGuard, appVersion: bundleVersion, wallClock: SystemWallClock(),
             scheduler: DispatchTimerScheduler(queue: utility), steps: self)
@@ -13358,10 +13407,12 @@ final class AppEnvironment {
     /// `CFBundleShortVersionString` plus the build, so an update clears a crash loop (W1-B request).
     var bundleVersion: String { LaunchSequence.versionString(short: brand.version, build: brand.build) }
 
-    var appIdentity: AppIdentity {
+    var appIdentity: AppIdentity { appIdentity(channel: settings.effective.updateChannel) }
+
+    func appIdentity(channel: UpdateChannel) -> AppIdentity {
         AppIdentity(
             displayName: brand.displayName, slug: brand.slug, bundleIdentifier: brand.bundleIdentifier,
-            version: brand.version, build: brand.build, channel: settings.effective.updateChannel)
+            version: brand.version, build: brand.build, channel: channel)
     }
 
     private func launched(safeMode: Bool) {
@@ -13373,12 +13424,15 @@ final class AppEnvironment {
             diagnostics.health.record(HealthEvent(kind: .safeModeEntered, at: Date()))
             DispatchQueue.main.async { [weak self] in self?.presentSafeMode() }
         }
-        selfCheckPending = UpdateSelfCheck(store: keyValues).noteLaunch(version: bundleVersion) == .versionChanged
+        let kind = UpdateSelfCheck(store: keyValues).noteLaunch(version: bundleVersion)
+        updateLaunch = UpdatedNotice(store: keyValues).noteLaunch(kind, build: Int(brand.build) ?? 0)
+        selfCheckPending = kind == .versionChanged
         evaluateSelfCheck()
     }
 
     /// Every settings change: the host (engines, rules, focus), the language, the shell and the updater.
     func settingsChanged(_ state: SettingsState) {
+        guard launchLogged else { return }  // the load's own publication: `logLaunch(settings:)` takes it
         reportNewNotices(state.notices)
         settings = state
         safeMode = state.safeMode  // PLT-R1009: the store decides; leaving safe mode reloads the files
@@ -13487,12 +13541,23 @@ extension AppEnvironment: LaunchSteps {
         }
     }
 
+    /// Loads the state and selects the interface language. The notices of the load are reported, and the state
+    /// stored, by `logLaunch(settings:)`, which runs right after it.
     func loadSettings() async -> SettingsState {
         let state = await settingsStore.load()
-        reportNewNotices(state.notices)
-        settings = state
         language.select(state.effective.interfaceLanguage)
         return state
+    }
+
+    /// PLT-R1202: the launch line names the channel of the loaded settings (in safe mode the defaults in memory,
+    /// the channel the updater then uses). The load's notices follow it, compared with `self.settings`, which still
+    /// holds the state before the load, so a report never shows a session's notices above its launch line.
+    func logLaunch(settings state: SettingsState) {
+        diagnostics.logger.log(
+            .lifecycle(.launched(appIdentity(channel: state.effective.updateChannel))), level: .notice)
+        reportNewNotices(state.notices)
+        settings = state
+        launchLogged = true
     }
 
     func loadRules() -> RulesLoadResult {
@@ -14597,6 +14662,10 @@ final class UpdaterController: NSObject, UpdaterControlling {
     private var sparkleBaseline: SparkleChoices?
     private var driver: (any UpdateDriving)?
     private var startAttempted = false
+    /// PRD-R50 (1.1.1): a downloaded update that waits to install at quit (design 7.1).
+    private var waiting = WaitingUpdate()
+    /// Route E (design 6.1): armed by the waiting line, consumed by the user driver at the next prompt.
+    private let directInstall = DirectInstallRequest()
 
     /// `idleState` answers "seconds since the last key press, and is secure input on?" for the relaunch policy
     /// (PLT-R1105). Use `.infinity` seconds when no key was pressed since launch.
@@ -14623,10 +14692,11 @@ final class UpdaterController: NSObject, UpdaterControlling {
             log(.failed(code: refusal.rawValue), level: .error)
             return
         }
-        let driver = dependencies.makeDriver(self) { [weak self] error, acknowledgement in
+        let onError: UpdaterErrorHandler = { [weak self] error, acknowledgement in
             guard let self else { return acknowledgement() }
             presentFailure(error, acknowledgement: acknowledgement)
         }
+        let driver = dependencies.makeDriver(self, onError, directInstall)
         driver.sendsSystemProfile = false  // PRD-R55, also off in Info.plist and filtered by the delegate.
         push(preferences, to: driver)
         do {
@@ -14674,6 +14744,21 @@ final class UpdaterController: NSObject, UpdaterControlling {
         driver.checkForUpdates()
     }
 
+    // MARK: The waiting update (PRD-R50, PLT-R1105, amended 2026-11-23 for 1.1.1)
+
+    /// The version of the downloaded update that waits to install at quit; nil when none waits.
+    var waitingUpdateVersion: String? { waiting.version }
+
+    /// The menu line's action: a user-initiated check, which resumes the staged install (design 4.2). Route E arms
+    /// the one-shot request first, so the user driver answers the prompt of this check with an install at once, but
+    /// only when a check really starts (`canCheckForUpdates` and no session in progress): a click while Sparkle's
+    /// window is on screen, such as its own window of a critical update (PRD-R54), only brings that window forward.
+    /// The install block handed back with the update is never called (ADR 0304).
+    func installWaitingUpdate() {
+        if let driver, driver.canCheckForUpdates, !driver.sessionInProgress { directInstall.arm() }
+        checkForUpdates()
+    }
+
     // MARK: Internals
 
     private func userChanged(_ change: UpdatePreferenceChange) {
@@ -14688,7 +14773,8 @@ final class UpdaterController: NSObject, UpdaterControlling {
         preferences = next
         guard let driver else { return }
         push(next, to: driver)
-        // Sparkle's documented call after a channel change, so the new channel is used without waiting a day.
+        // Sparkle's documented call after a channel change, so the new channel is used without waiting for the next
+        // scheduled check.
         if previous.channel != next.channel { driver.resetUpdateCycleAfterShortDelay() }
     }
 
@@ -14777,7 +14863,9 @@ extension UpdaterController: SPUUpdaterDelegate {
     /// Install on quit by default (PLT-R1105). The handler is taken, and run at once, only when the keyboard has
     /// been idle for 60 s with secure input off and the update is not critical. Otherwise this returns false:
     /// returning true stalls Sparkle's update cycle until the handler runs, which would disable "Check for
-    /// updates", stop the 24 h schedule and hide critical updates (PRD-R54) while the keyboard stays busy.
+    /// updates", stop the scheduled checks and hide critical updates (PRD-R54) while the keyboard stays busy.
+    /// The handed-back update then waits (PRD-R50, 1.1.1); the menu line reaches it through a user-initiated
+    /// check, never through this handler (design 6.1).
     func updater(
         _ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem,
         immediateInstallationBlock immediateInstallHandler: @escaping () -> Void
@@ -14789,32 +14877,65 @@ extension UpdaterController: SPUUpdaterDelegate {
             return true
         case .installOnQuit:
             log(.installScheduledOnQuit, level: .info)
+            waiting = waiting.applying(.handedBackForQuit(version: item.displayVersionString))
             return false
         }
+    }
+
+    /// Sparkle starts the install (at quit, after "Install and Relaunch", or after the line's click): nothing waits.
+    func updater(_ updater: SPUUpdater, willInstallUpdate item: SUAppcastItem) {
+        waiting = waiting.applying(.installStarting)
+    }
+
+    /// Route E: no release notes for the direct install, whose window never shows (design 6.1).
+    func updater(_ updater: SPUUpdater, shouldDownloadReleaseNotesForUpdate updateItem: SUAppcastItem) -> Bool {
+        !directInstall.isInstallingDirectly
     }
 
     func updater(_ updater: SPUUpdater, mayPerform updateCheck: SPUUpdateCheck) throws {
         log(.checkStarted(manual: updateCheck == .updates), level: .info)
     }
 
+    /// Also sent when Sparkle resumes a staged update (SPUBasicUpdateDriver.m:87-98), so it leaves the waiting update
+    /// alone; `didFinishLoading` below is the signal that the staged installer is gone.
     func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
         log(.updateFound(build: item.versionString), level: .notice)
     }
 
+    /// PRD-R50 (1.1.1): a check read the appcast, which Sparkle does only when no staged installer answers its probe
+    /// (SPUUpdater.m:904-906): nothing installs at quit any more, so the waiting line ends (design 7.1). An automatic
+    /// session hands its own download back after this call.
+    func updater(_ updater: SPUUpdater, didFinishLoading appcast: SUAppcast) {
+        waiting = waiting.applying(.appcastFetched)
+    }
+
     func updater(_ updater: SPUUpdater, didAbortWithError error: any Error) {
+        directInstall.sessionEnded()
         let code = (error as NSError).code
         guard UpdateFailureFilter.isFailure(code: code) else { return }
+        waiting = waiting.applying(.sessionFailed)  // for example 1004: the installer gave no update to resume
         log(.failed(code: code), level: .error)
     }
 
+    /// At stage `installing` (an already staged update), a dismiss ("Install on Quit" or the close button) keeps it
+    /// waiting and "Skip This Version" cancels it (design 4.2).
     func updater(
         _ updater: SPUUpdater, userDidMake choice: SPUUserUpdateChoice, forUpdate updateItem: SUAppcastItem,
         state: SPUUserUpdateState
     ) {
+        if state.stage == .installing {
+            switch choice {
+            case .dismiss: waiting = waiting.applying(.userChoseInstallOnQuit(version: updateItem.displayVersionString))
+            case .skip: waiting = waiting.applying(.userSkipped)
+            case .install: break  // Sparkle starts the install and reports it through `willInstallUpdate`
+            @unknown default: break
+            }
+        }
         adoptSparkleChoices()
     }
 
     func updater(_ updater: SPUUpdater, didFinishUpdateCycleFor updateCheck: SPUUpdateCheck, error: (any Error)?) {
+        directInstall.sessionEnded()
         adoptSparkleChoices()
     }
 

@@ -18,12 +18,14 @@ import Testing
 @MainActor
 final class RecordingSteps: LaunchSteps {
     enum Step: Equatable {
-        case location, migrate, load, rules, host
+        case location, migrate, load, launchLogged, rules, host
         case shell(safeMode: Bool)
         case onboarding, updater
     }
 
     var calls: [Step] = []
+    /// The effective channel of each `logLaunch` call.
+    var loggedChannels: [UpdateChannel] = []
     var location: () async -> LaunchLocationDecision = { .proceed }
     var migrate: () -> Void = {}
     var load: () async -> SettingsState = { SettingsState() }
@@ -42,6 +44,11 @@ final class RecordingSteps: LaunchSteps {
     func loadSettings() async -> SettingsState {
         calls.append(.load)
         return await load()
+    }
+
+    func logLaunch(settings: SettingsState) {
+        calls.append(.launchLogged)
+        loggedChannels.append(settings.effective.updateChannel)
     }
 
     func loadRules() -> RulesLoadResult {
@@ -117,10 +124,37 @@ struct LaunchSequenceTests {
         let launch = sequence(steps)
         #expect(await launch.run() == .running(safeMode: false))
         #expect(
-            steps.calls == [.location, .migrate, .load, .rules, .host, .shell(safeMode: false), .onboarding, .updater])
+            steps.calls == [
+                .location, .migrate, .load, .launchLogged, .rules, .host, .shell(safeMode: false), .onboarding,
+                .updater,
+            ])
         #expect(launch.stage == .updaterStarted)
         #expect(await launch.run() == .running(safeMode: false), "runs once")
-        #expect(steps.calls.count == 8)
+        #expect(steps.calls.count == 9)
+    }
+
+    /// PLT-R1202 (1.1.1, design section 9): `lifecycle.launched` carries the channel of the loaded settings, so it is
+    /// logged by a step right after the load, never before it.
+    @Test func theLaunchIsLoggedRightAfterTheSettingsLoad() async {
+        let steps = RecordingSteps()
+        var user = UserSettings()
+        user.updateChannel = .set(.beta)
+        let settings = SettingsState(user: user)
+        steps.load = { settings }
+        _ = await sequence(steps).run()
+        #expect(Array(steps.calls.prefix(4)) == [.location, .migrate, .load, .launchLogged])
+        #expect(steps.calls.filter { $0 == .launchLogged }.count == 1)
+        #expect(steps.loggedChannels == [.beta])
+    }
+
+    @Test func aLaunchThatQuitsAtTheLocationStepLogsNoLaunch() async {
+        for decision in [LaunchLocationDecision.relocating, .quit] {
+            let steps = RecordingSteps()
+            steps.location = { decision }
+            _ = await sequence(steps).run()
+            #expect(steps.calls == [.location], "\(decision): the moved copy, if any, logs its own launch")
+            #expect(steps.loggedChannels.isEmpty)
+        }
     }
 
     @Test func completedOnboardingIsNotShownAgain_PRD_R40() async {

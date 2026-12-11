@@ -470,7 +470,8 @@ throwaway clone `<vm>-upgrade` (4096 MB, 4 CPUs by default; deleted at the end),
    with the matching version's store; at the end it saves the `tccd` log in UTC (`log show --timezone UTC`, under a
    `#timezone=UTC` line: compact timestamps carry no zone);
 8. channel switch: with the probe item in the feed, beta (the probe is offered; the offer is dismissed by closing
-   Sparkle's window, since Sparkle 2.10 has no Remind Me Later button and Skip This Version would store a skipped
+   Sparkle's window, since Sparkle 2.10.1 hides its Remind Me Later button while automatic checks (D19) are off, as
+   they are in this test, and Skip This Version would store a skipped
    version), stable (Sparkle says it is up to date, in its own localized text: no beta build and nothing older),
    beta again; each row of `channel.tsv` carries when its step ran, so the `update.updateFound` events of the app's
    log are counted per step;
@@ -493,10 +494,10 @@ throwaway clone `<vm>-upgrade` (4096 MB, 4 CPUs by default; deleted at the end),
 ### 12.3 Checks and evidence
 
 `upgrade-report.py analyse` writes `result.json` (one entry per check: result, evidence, files) and `summary.txt`.
-Verdict `PASS` only when every check passed; `FAIL` when one failed; `INCOMPLETE` when one could not run or its
-evidence is missing (a skipped part, a guest step that stopped, an egress phase shorter than 10 minutes or with dropped
-packets, a capture of the install with dropped packets or that ends before the relaunch, a permission listing that could
-not be read); `ABORTED` when the watchdog stopped the VM.
+Verdict `PASS` only when every check passed (an advisory check aside); `FAIL` when one failed; `INCOMPLETE` when one
+could not run or its evidence is missing (a skipped part, a guest step that stopped, an egress phase shorter than 10
+minutes or with dropped packets, a capture of the install with dropped packets or that ends before the relaunch, a
+permission listing that could not be read); `ABORTED` when the watchdog stopped the VM.
 
 | Check | Passes when |
 |---|---|
@@ -507,7 +508,8 @@ not be read); `ABORTED` when the watchdog stopped the VM.
 | `version-after` | `/Applications` holds the candidate, the relaunched process logged the candidate's version and build, the designated requirement is unchanged |
 | `settings-files` | The exit snapshot holds no file written after the candidate started (Autoupdate relaunches within milliseconds of the exit, before the copy ends, so the files' modification times decide), and every file of the snapshot taken once the candidate loaded the folder is byte-identical to it, or each difference is a migration the candidate's code explains (`MIGRATION_RULES` in `scripts/vm/upgrade_evidence.py`, each citing its code); anything else fails. Until the snapshot 15 seconds after the relaunch, only `app-modes.json` may change, and only by use (the app focused after the relaunch moves to the front or is recorded as seen for the first time); every earlier entry keeps its rule and mode |
 | `settings-content` | The candidate's store (built from the candidate's commit) reads the same settings, per-app entries, overrides, macros and learned collision choices right after loading as the previous store read at exit; fields new in the candidate read as not set; 15 seconds later every seeded and exit value is still there |
-| `defaults-domain` | Against the export taken while the previous version ran (the export at its exit runs after the copy of the settings folder, up to half a second after the candidate started, so it is evidence only), every key of the app's defaults domain is equal, except keys that the previous version's update check and quit or the candidate's launch write by design, and only with the values that code writes (`DEFAULTS_RULES` and `DEFAULTS_PREFIX_RULES` in the same file: the launch guard and its crash streak, the post-update self-check's version, Sparkle's check time and first-launch marker, the frame AppKit saves for Sparkle's update window); a key that disappears always fails |
+| `defaults-domain` | Against the export taken while the previous version ran (the export at its exit runs after the copy of the settings folder, up to half a second after the candidate started, so it is evidence only), every key of the app's defaults domain is equal, except keys that the previous version's update check and quit or the candidate's launch write by design, and only with the values that code writes (`DEFAULTS_RULES` and `DEFAULTS_PREFIX_RULES` in the same file: the launch guard and its crash streak, the post-update self-check's version, the updated line's build and start time (from 1.1.1, PRD-R52), Sparkle's check time and first-launch marker, the frame AppKit saves for Sparkle's update window); a key that disappears always fails. Nothing in the app writes `SUScheduledCheckInterval` (the 6-hour interval comes from `Info.plist`, PLT-R1105), so that key in the domain fails too |
+| `updated-line` | Advisory (marked `*` in `summary.txt`, not part of the verdict): the export 15 seconds after the relaunch has `launch.updatedNoticeSince` above 0, so the updated line started once the update's self-check passed (PRD-R52 amended 2026-11-23). Fails when the key is 0; not run when it is absent (a candidate before 1.1.1) |
 | `permissions` | The app's TCC rows are unchanged and allowed, the host reached a ready state, no permission transition, no prompt process, no TCC request of the candidate in its first 20 seconds that prompted (`tccd` log: auth reason 2 or 9, or a request that may prompt and has no answer), and no window after the relaunch (the QA-R42 self-check would show the permission screen). Not run when that evidence is missing: the prompt-process listing (its exit status), the window listing, or at least one TCC request of the candidate in its first 20 seconds in a `tccd` log marked UTC (the app checks its permissions at launch) |
 | `tap-within-2s` | The new process's event tap is enabled at most 2 seconds after the process started |
 | `typing-within-5s` | Keys typed into TestHost at most 5 seconds after the process started read back as `duyệt`: the time is the first key of the first attempt typed wholly after the candidate's tap was enabled that reads back right (an attempt with a key posted before the tap does not count); the read-back time, 0.3 seconds after the last key, is in the evidence too |

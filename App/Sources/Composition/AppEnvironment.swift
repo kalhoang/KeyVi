@@ -36,6 +36,11 @@ final class AppEnvironment {
     /// System uptime at launch: keys pressed before it do not count for the relaunch policy (PLT-R1105).
     let launchUptime = ProcessInfo.processInfo.systemUptime
     var settings = SettingsState()
+    /// Set by the launch step that logs `lifecycle.launched` (`logLaunch(settings:)`). The settings load publishes
+    /// its state through `settingsChanges`, and that delivery reaches the main queue before `loadSettings` resumes;
+    /// until the launch line is written, `settingsChanged` leaves it to the launch step, so the load's notices
+    /// follow the launch line of their own session (design section 9 of the 1.1.1 update UX).
+    var launchLogged = false
     var safeMode = false
     var launch: LaunchSequence?
     var switchHUD: SwitchHUDController?
@@ -56,6 +61,9 @@ final class AppEnvironment {
     #endif
     /// QA-R42: the first launch after an update checks the host once it left `starting`.
     var selfCheckPending = false
+    /// PRD-R52 (amended 2026-11-23, 1.1.1): this launch follows an update (not a downgrade, not a fresh install), so
+    /// a passed self-check starts the 24-hour "updated" line (`UpdatedNotice`).
+    var updateLaunch = false
     /// PRD-R43: the "tap re-enabled" line stays in the status menu for a while after an instability notice.
     var tapReenabledUntil: Date?
     var lastMenuRefresh: Date?
@@ -73,7 +81,7 @@ final class AppEnvironment {
     var quit: QuitCoordinator?
 
     /// Launch order (S1 target 300 ms to tap active): LaunchGuard -> AppLocationCheck (move offer before any
-    /// permission request, PLT-R710) -> LegacyStorageMigrator -> SettingsStore.load ->
+    /// permission request, PLT-R710) -> LegacyStorageMigrator -> SettingsStore.load -> `lifecycle.launched` ->
     /// RulesLoader.load(compat-rules.json) -> InputHostController.start -> StatusItemController -> onboarding if
     /// not completed (PRD-R40, PRD-R42) -> UpdaterController.start.
     init(bundle: Bundle) {
@@ -100,7 +108,6 @@ final class AppEnvironment {
     }
 
     func start() {
-        diagnostics.logger.log(.lifecycle(.launched(appIdentity)), level: .notice)
         let sequence = LaunchSequence(
             launchGuard: launchGuard, appVersion: bundleVersion, wallClock: SystemWallClock(),
             scheduler: DispatchTimerScheduler(queue: utility), steps: self)
@@ -124,10 +131,12 @@ final class AppEnvironment {
     /// `CFBundleShortVersionString` plus the build, so an update clears a crash loop (W1-B request).
     var bundleVersion: String { LaunchSequence.versionString(short: brand.version, build: brand.build) }
 
-    var appIdentity: AppIdentity {
+    var appIdentity: AppIdentity { appIdentity(channel: settings.effective.updateChannel) }
+
+    func appIdentity(channel: UpdateChannel) -> AppIdentity {
         AppIdentity(
             displayName: brand.displayName, slug: brand.slug, bundleIdentifier: brand.bundleIdentifier,
-            version: brand.version, build: brand.build, channel: settings.effective.updateChannel)
+            version: brand.version, build: brand.build, channel: channel)
     }
 
     private func launched(safeMode: Bool) {
@@ -139,12 +148,15 @@ final class AppEnvironment {
             diagnostics.health.record(HealthEvent(kind: .safeModeEntered, at: Date()))
             DispatchQueue.main.async { [weak self] in self?.presentSafeMode() }
         }
-        selfCheckPending = UpdateSelfCheck(store: keyValues).noteLaunch(version: bundleVersion) == .versionChanged
+        let kind = UpdateSelfCheck(store: keyValues).noteLaunch(version: bundleVersion)
+        updateLaunch = UpdatedNotice(store: keyValues).noteLaunch(kind, build: Int(brand.build) ?? 0)
+        selfCheckPending = kind == .versionChanged
         evaluateSelfCheck()
     }
 
     /// Every settings change: the host (engines, rules, focus), the language, the shell and the updater.
     func settingsChanged(_ state: SettingsState) {
+        guard launchLogged else { return }  // the load's own publication: `logLaunch(settings:)` takes it
         reportNewNotices(state.notices)
         settings = state
         safeMode = state.safeMode  // PLT-R1009: the store decides; leaving safe mode reloads the files
@@ -253,12 +265,23 @@ extension AppEnvironment: LaunchSteps {
         }
     }
 
+    /// Loads the state and selects the interface language. The notices of the load are reported, and the state
+    /// stored, by `logLaunch(settings:)`, which runs right after it.
     func loadSettings() async -> SettingsState {
         let state = await settingsStore.load()
-        reportNewNotices(state.notices)
-        settings = state
         language.select(state.effective.interfaceLanguage)
         return state
+    }
+
+    /// PLT-R1202: the launch line names the channel of the loaded settings (in safe mode the defaults in memory,
+    /// the channel the updater then uses). The load's notices follow it, compared with `self.settings`, which still
+    /// holds the state before the load, so a report never shows a session's notices above its launch line.
+    func logLaunch(settings state: SettingsState) {
+        diagnostics.logger.log(
+            .lifecycle(.launched(appIdentity(channel: state.effective.updateChannel))), level: .notice)
+        reportNewNotices(state.notices)
+        settings = state
+        launchLogged = true
     }
 
     func loadRules() -> RulesLoadResult {

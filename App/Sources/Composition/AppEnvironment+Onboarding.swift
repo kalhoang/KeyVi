@@ -86,17 +86,18 @@ extension AppEnvironment {
     }
 
     /// QA-R42: after an update, a lost or stale permission or a tap that cannot be created opens the permission
-    /// screen (PRD-R42) instead of failing silently. Decided once, on the first state after `starting`.
+    /// screen (PRD-R42) instead of failing silently. Decided once, on the first state after `starting`. A passed
+    /// check of an update launch starts the 24-hour "updated" line (PRD-R52, amended 2026-11-23 for 1.1.1); the
+    /// permission screen means no line for this update.
     func evaluateSelfCheck() {
         guard selfCheckPending else { return }
         let health = host.reportContext().permissions.health
-        switch UpdateSelfCheck.verdict(state: host.state, permissions: health) {
-        case .pending: return
-        case .passed: selfCheckPending = false
-        case .showPermissionScreen:
-            selfCheckPending = false
-            presentOnboarding(startAt: .permission)
-        }
+        let verdict = UpdateSelfCheck.verdict(state: host.state, permissions: health)
+        guard verdict != .pending else { return }
+        selfCheckPending = false
+        UpdatedNotice(store: keyValues).selfCheckDecided(isUpdate: updateLaunch, verdict: verdict, now: Date())
+        updateLaunch = false
+        if verdict == .showPermissionScreen { presentOnboarding(startAt: .permission) }
     }
 }
 

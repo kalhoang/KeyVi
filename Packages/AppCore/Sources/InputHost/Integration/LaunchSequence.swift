@@ -28,6 +28,10 @@ public protocol LaunchSteps: AnyObject {
     func migrateLegacyStorage()
     /// PLT-R1002-R1009 (honours safe mode through the launch guard).
     func loadSettings() async -> SettingsState
+    /// Logs `lifecycle.launched` once the settings are loaded, so the identity carries their channel (PLT-R1202;
+    /// 1.1.1 moved it here from before the launch). Called right after `loadSettings`; a launch that ends at the
+    /// location step never reaches it.
+    func logLaunch(settings: SettingsState)
     /// PLT-R503: never fails; falls back to the embedded rules.
     func loadRules() -> RulesLoadResult
     func startHost(rules: RulesLoadResult, settings: SettingsState)
@@ -96,6 +100,7 @@ public final class LaunchSequence {
         stage = .storageMigrated
         let settings = await steps.loadSettings()
         stage = .settingsLoaded
+        steps.logLaunch(settings: settings)
         let rules = steps.loadRules()
         stage = .rulesLoaded
         steps.startHost(rules: rules, settings: settings)

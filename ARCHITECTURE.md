@@ -369,11 +369,14 @@ second. "Reset permission" runs `tccutil reset Accessibility <own bundle ID>` on
 ## 14. Updates
 
 Sparkle 2.10.1 pinned ([0304](docs/decisions/0304-sparkle-version-pin.md)): EdDSA-signed appcast on the site
-host, beta channel only after opt-in, daily checks, background download, install on quit, no automatic
-relaunch unless idle for 60 s with secure input off, no system profiling (PLT-R1101-R1106, PRD-R50-R55). The
-EdDSA private key stays on Pa's Mac; publication runs from `scripts/publish-release` (release scripts track).
-Each release links one bilingual release-notes page (Vietnamese first), because Sparkle chooses localized notes
-by the macOS language, not the app's interface language (PRD-R51).
+host, beta channel only after opt-in, checks every 6 hours (PLT-R1105, amended 2026-11-23 for 1.1.1; daily
+before), background download, install on quit, no automatic relaunch unless idle for 60 s with secure input off, no
+system profiling (PLT-R1101-R1106, PRD-R50-R55). From 1.1.1 the menu status line says when a downloaded update
+waits to install, with an action that installs it and reopens the app (PRD-R50), and names the version now
+installed for 24 hours after an update, with a link to what is new (PRD-R52). The EdDSA private key stays on
+Pa's Mac; publication runs from `scripts/publish-release` (release scripts track). Each release links one
+bilingual release-notes page (Vietnamese first), because Sparkle chooses localized notes by the macOS language,
+not the app's interface language (PRD-R51).
 
 ## 15. Shell
 
