@@ -33,6 +33,7 @@ Release headings use the form `## [X.Y.Z] - YYYY-MM-DD` for stable releases and 
 
 - Right after you click into the middle of a line, a word typed just after #, @ or / may be fixed ("#androdi" becomes "#android"). Press Escape to get it back.
 - A mistyped word before a dot is fixed at the dot, even when a web address follows: "googel.com" becomes "google.com".
+- If you chose a compatibility mode for Microsoft Word in Settings > Apps, or kept the result of the guided test for Word, KeyVi can still pause in Word when it sees no text field. Choose "Keep typing Vietnamese in Microsoft Word" in the KeyVi menu, or set Word's compatibility mode back to Automatic.
 
 ## [1.1.0-beta.2] - 2026-11-23
 

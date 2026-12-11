@@ -31,6 +31,7 @@ Mỗi phiên bản ghi đầy đủ các thay đổi ở đây. Cửa sổ cập
 
 - Ngay sau khi bạn bấm chuột vào giữa một dòng, từ gõ liền sau #, @ hay / có thể bị sửa ("#androdi" thành "#android"). Nhấn Escape để lấy lại từ đó.
 - Từ gõ nhầm đứng trước dấu chấm được sửa ngay khi bạn gõ dấu chấm, kể cả khi sau đó là một địa chỉ web: "googel.com" thành "google.com".
+- Nếu bạn đã chọn một chế độ tương thích cho Microsoft Word trong Cài đặt > Ứng dụng, hoặc đã giữ kết quả thử tự động cho Word, KeyVi vẫn có thể tạm dừng trong Word khi không thấy ô nhập chữ. Hãy chọn "Vẫn gõ tiếng Việt trong Microsoft Word" trong menu KeyVi, hoặc đặt lại chế độ tương thích của Word về Tự động.
 
 ## [1.1.0-beta.2] - 2026-11-23
 
