@@ -14610,6 +14610,8 @@ enum ReportActions {
 // every change, and reports user changes made here (About pane, Sparkle's update window) back through
 // `onPreferenceChange` so the composition root writes them to the settings store. Sparkle starts only when the
 // bundle carries the release bundle ID (PLT-R753), an https feed on the site host and a valid EdDSA key (PLT-R1102).
+// From 1.1.1 it also knows when a downloaded update waits to install at quit, for the menu's status line, and
+// installs it from that line through a user-initiated check (PRD-R50, PLT-R1105 amended 2026-11-23).
 
 import AppKit
 import AppModel
