@@ -198,6 +198,18 @@ import Testing
         #expect(harness.driver.checkCount == 0 && harness.driver.resetCount == 0)
     }
 
+    @Test("PLT-R753, PRD-R50: a development build has no waiting update, and the line's action reaches nothing")
+    func developmentIdentityNeverInstallsFromTheMenuLine() throws {
+        let harness = UpdaterHarness(
+            info: UpdaterFixtures.info(bundleIdentifier: UpdaterFixtures.releaseBundleIdentifier + ".dev"))
+        harness.controller.start()
+        #expect(harness.controller.waitingUpdateVersion == nil)
+        harness.controller.installWaitingUpdate()
+        #expect(harness.directInstall == nil, "the driver factory, which receives the route E request, never ran")
+        #expect(harness.driver.checkCount == 0)
+        #expect(harness.updateEvents == [.failed(code: UpdaterRefusal.developmentIdentity.rawValue)])
+    }
+
     @Test("A Sparkle start error is logged and leaves checks disabled")
     func sparkleStartError() throws {
         let harness = UpdaterHarness()
