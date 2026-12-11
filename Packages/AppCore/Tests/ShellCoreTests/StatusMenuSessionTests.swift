@@ -136,6 +136,34 @@ import Testing
         #expect(bound.conflicts == live.conflicts)
     }
 
+    /// PRD-R50, PRD-R52 (1.1.1): the update lines take the status line's place when no other line applies.
+    static func model(_ state: HostState, update: UpdateStatus) -> MenuModel {
+        var model = model(state)
+        model.statusLine = StatusLine.forState(
+            state, holderHintKey: nil, appName: "Example", frontmostApp: frontmost, tapRecentlyReenabled: false,
+            update: update)
+        return model
+    }
+
+    @Test func anOpenMenuKeepsTheWaitingUpdateLineItOpenedWithAndAPermissionAnswerStillReplacesIt() throws {
+        // The opening click's focus reads can pause the host, whose line ranks above the update lines: the open
+        // menu keeps the waiting line and its route E action. A permission answer still updates it (PRD-R13).
+        let ready = HostState.ready(.vietnamese)
+        let waiting = UpdateStatus.readyToInstall(version: "1.1.2")
+        var session = StatusMenuSession()
+        let opened = session.open(
+            StatusMenuCapture(
+                model: Self.model(ready, update: waiting), state: ready, focus: Self.focus(generation: 7),
+                decision: nil))
+        let line = try #require(opened.statusLine)
+        #expect(line.action == .installWaitingUpdate)
+
+        #expect(Self.model(Self.paused, update: waiting).statusLine != line)
+        #expect(session.refresh(Self.model(Self.paused, update: waiting), state: Self.paused).statusLine == line)
+        let revoked = session.refresh(Self.model(.noPermission, update: waiting), state: .noPermission)
+        #expect(revoked.statusLine == Self.line(.noPermission))
+    }
+
     @Test func aReportWithoutAnOpenedMenuKeepsTheLiveContext() {
         let live = ReportFixtures.host(state: .ready(.english))
         let bound = StatusMenuSession().reportContext(live)
